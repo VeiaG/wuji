@@ -24,6 +24,9 @@ const fetcher = (url: string) => fetch(url).then((res) => res.json())
 
 const LIMIT = 12
 
+// Лише поля BookCard: без опису, join розділів і популяції users (owner/translatedBy)
+const CARD_SELECT = { title: true, slug: true, coverImage: true, genres: true } as const
+
 const SORTS = [
   { value: 'new', label: 'Нові', sort: '-createdAt' },
   { value: 'updated', label: 'Нещодавно оновлені', sort: '-updatedAt' },
@@ -59,6 +62,7 @@ type BookCatalogProps = {
   originWhere: Where
   /** Форми слова для лічильника: книга / книги / книг */
   noun: [string, string, string]
+  /** Додаткові поля до CARD_SELECT (наприклад, для renderOverlay) */
   select?: Record<string, true>
   renderOverlay?: (book: Book) => ReactNode
   /** Кнопка праворуч у панелі (наприклад, відкрити пошук) */
@@ -127,7 +131,9 @@ export function BookCatalog({
       limit: LIMIT,
       where: { and },
       sort: SORTS.find((s) => s.value === sortKey)!.sort,
-      ...(select ? { select } : {}),
+      select: { ...CARD_SELECT, ...select },
+      //обкладинка й назви жанрів — глибше не треба
+      depth: 1,
     })
   }, [originWhere, selectedGenres, status, currentPage, sortKey, select])
 

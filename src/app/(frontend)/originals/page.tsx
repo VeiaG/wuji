@@ -7,14 +7,8 @@ import { BookCatalog } from '@/components/catalog/BookCatalog'
 // Тільки авторські твори користувачів
 const originWhere: Where = { origin: { equals: 'original' } }
 
-// Обмежуємо поля, щоб не тягнути популяцію owner для кожної книги списку
-const select = {
-  title: true,
-  slug: true,
-  coverImage: true,
-  genres: true,
-  isAIAssisted: true,
-} as const
+// Понад поля картки — позначка ШІ для бейджа
+const select = { isAIAssisted: true } as const
 
 function OriginalsPage() {
   return (
