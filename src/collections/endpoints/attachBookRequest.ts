@@ -171,6 +171,16 @@ export const attachBookRequestEndpoint: Endpoint = {
         overrideAccess: true,
         req,
       })
+      // автор заявки — перекладач книги, якщо адмін не вказав іншого вручну
+      if (author && !relId(book.translatedBy)) {
+        await payload.update({
+          collection: 'books',
+          id: book.id,
+          data: { translatedBy: author.id },
+          overrideAccess: true,
+          req,
+        })
+      }
       if (author && checkRole(['editor'], author)) {
         const access = (author.bookAccess ?? []).map((b) => relId(b)).filter(Boolean) as string[]
         if (!access.includes(String(book.id))) {

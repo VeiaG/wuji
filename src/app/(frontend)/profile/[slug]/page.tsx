@@ -1,7 +1,8 @@
 import type React from 'react'
 import { notFound } from 'next/navigation'
 import { queryUserBySlug } from '@/queries'
-import { Lock, Sparkles } from 'lucide-react'
+import { Lock } from 'lucide-react'
+import { AIBadge } from '@/components/ai-badge'
 import { BookCard } from '@/components/BookCard'
 import { ProgressCard } from '@/components/library-cards'
 import { CoverGrid, SectionHeader, StatTile, Tile } from '@/components/bento'
@@ -32,6 +33,9 @@ const UserProfilePage: React.FC<Args> = async ({ params }) => {
   const isPublic = user.isPublic
   const readProgresses = user.readProgresses || []
   const writtenBooks = user.writtenBooksDocs || []
+  const translatedBooks = user.translatedBooksDocs || []
+  const translatedTotal = user.translatedBooksTotal || 0
+  const statCount = 2 + (writtenBooks.length > 0 ? 1 : 0) + (translatedTotal > 0 ? 1 : 0)
   const userBannerURL = getUserBannerURL(user)
 
   return (
@@ -91,10 +95,22 @@ const UserProfilePage: React.FC<Args> = async ({ params }) => {
         </Tile>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3">
+          <div
+            className={cn(
+              'grid grid-cols-2 gap-3.5',
+              statCount === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3',
+            )}
+          >
             <StatTile label="Книг у прогресі" value={readProgresses.length} />
             <StatTile label="Рік реєстрації" value={new Date(user.createdAt).getFullYear()} />
             {writtenBooks.length > 0 && <StatTile label="Написано творів" value={writtenBooks.length} accent />}
+            {translatedTotal > 0 && (
+              <StatTile
+                label="Перекладено книг"
+                value={translatedTotal}
+                accent={writtenBooks.length === 0}
+              />
+            )}
           </div>
 
           {writtenBooks.length > 0 && (
@@ -105,15 +121,27 @@ const UserProfilePage: React.FC<Args> = async ({ params }) => {
                   <BookCard
                     key={book.id}
                     book={book}
-                    overlay={
-                      book.isAIAssisted && (
-                        <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-lg bg-background/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm">
-                          <Sparkles className="size-3" />
-                          ШІ
-                        </span>
-                      )
-                    }
+                    overlay={book.isAIAssisted && <AIBadge title="Написано з допомогою ШІ" />}
                   />
+                ))}
+              </CoverGrid>
+            </section>
+          )}
+
+          {translatedBooks.length > 0 && (
+            <section className="mt-8 flex flex-col gap-[22px]">
+              <SectionHeader
+                title="Переклади"
+                href={
+                  translatedTotal > translatedBooks.length
+                    ? `/profile/${user.slug}/translations`
+                    : undefined
+                }
+                linkLabel={`Усі ${translatedTotal}`}
+              />
+              <CoverGrid>
+                {translatedBooks.map((book) => (
+                  <BookCard key={book.id} book={book} />
                 ))}
               </CoverGrid>
             </section>

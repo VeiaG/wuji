@@ -10,15 +10,17 @@ import BookmarkButton from '@/components/bookmark-button'
 import DownloadBookButton from '@/components/download-book-button'
 import Stars from '@/components/stars'
 import Reviews from '@/components/reviews'
-import { Book, BookGenre } from '@/payload-types'
+import { Book, BookGenre, User } from '@/payload-types'
 import { SimpleTabs } from '@/components/ui/simple-tabs'
-import { PenLine, Sparkles } from 'lucide-react'
+import { Languages, PenLine, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { sdk } from '@/lib/payloadSDK'
 import { BookCard } from '@/components/BookCard'
 import { CoverGrid, SectionHeader, StatTile, Tile } from '@/components/bento'
 import { useBookReadProgress } from '@/hooks/useBookReadProgress'
 import { extractID } from 'payload/shared'
+import { getUserAvatarURL } from '@/lib/avatars'
+import { cn } from '@/lib/utils'
 
 const statusMap = {
   ongoing: 'Онгоінг',
@@ -174,7 +176,56 @@ const RelatedBooks = ({ book }: { book: Book }) => {
 // На мобільному сітка з 2 колонок — прогрес третьою плиткою розтягуємо на весь рядок
 const progressSpan = 'col-span-2 sm:col-span-1'
 
-const ProgressStat = ({ book, slug }: { book: Book; slug: string }) => {
+// Бейдж перекладу з ШІ: у плитці перекладача — bg-chip, сам під обкладинкою — bg-tile
+const AITranslatedBadge = ({ className }: { className?: string }) => (
+  <span
+    className={cn(
+      'inline-flex w-fit items-center gap-1.5 rounded-[10px] px-3 py-[7px] text-[13px] font-semibold text-soft',
+      className,
+    )}
+  >
+    <Languages className="size-3.5 shrink-0" />
+    Перекладено з ШІ
+  </span>
+)
+
+// Плитка під обкладинкою: подяка перекладачу (аватар + нік) і бейдж перекладу з ШІ
+const TranslatorTile = ({
+  translator,
+  aiTranslated,
+}: {
+  translator: User
+  aiTranslated: boolean
+}) => (
+  <Tile size="sm" className="flex flex-col gap-3 p-4">
+    <Link
+      href={`/profile/${translator.slug}`}
+      className="group flex min-h-11 min-w-0 items-center gap-3"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={getUserAvatarURL(translator)}
+        alt=""
+        className="size-11 shrink-0 rounded-[14px] bg-chip object-cover"
+      />
+      <span className="flex min-w-0 flex-col">
+        <span className="text-[13px] text-muted-foreground">Переклад</span>
+        <span className="truncate font-semibold transition-colors group-hover:text-primary">
+          {translator.nickname}
+        </span>
+      </span>
+    </Link>
+    {aiTranslated && <AITranslatedBadge className="bg-chip" />}
+  </Tile>
+)
+
+const ProgressStat = ({
+  book,
+  slug,
+}: {
+  book: Book
+  slug: string
+}) => {
   const { chapter, user } = useBookReadProgress(book.slug || slug)
   const total = book.chapterCount || 0
 
@@ -226,6 +277,11 @@ const NovelPageClient = ({ book, slug }: { book: Book; slug: string }) => {
     (genre): genre is BookGenre => typeof genre === 'object' && genre !== null,
   )
   const totalReviews = book.totalReviews || 0
+  const translator =
+    book.origin !== 'original' && typeof book.translatedBy === 'object' && book.translatedBy
+      ? book.translatedBy
+      : null
+  const aiTranslated = book.origin !== 'original' && !!book.aiTranslated
 
   const tabs = [
     {
@@ -244,17 +300,24 @@ const NovelPageClient = ({ book, slug }: { book: Book; slug: string }) => {
     <div className="container-page flex flex-col gap-3.5 pt-2">
       <section className="flex flex-col gap-3.5 md:flex-row md:items-start">
         {/* Обкладинка */}
-        {cover?.url && (
-          <div className="mx-auto w-[min(260px,68vw)] shrink-0 md:sticky md:top-4 md:mx-0 md:w-[280px] lg:w-[340px]">
-            <Image
-              src={cover.url}
-              alt={cover.alt || book.title}
-              width={cover.width || 340}
-              height={cover.height || 510}
-              sizes="(min-width: 1024px) 340px, (min-width: 768px) 280px, 68vw"
-              className="aspect-[2/3] w-full rounded-tile object-cover"
-              priority
-            />
+        {(cover?.url || translator || aiTranslated) && (
+          <div className="mx-auto flex w-[min(260px,68vw)] shrink-0 flex-col gap-3.5 md:sticky md:top-4 md:mx-0 md:w-[280px] lg:w-[340px]">
+            {cover?.url && (
+              <Image
+                src={cover.url}
+                alt={cover.alt || book.title}
+                width={cover.width || 340}
+                height={cover.height || 510}
+                sizes="(min-width: 1024px) 340px, (min-width: 768px) 280px, 68vw"
+                className="aspect-[2/3] w-full rounded-tile object-cover"
+                priority
+              />
+            )}
+            {translator ? (
+              <TranslatorTile translator={translator} aiTranslated={aiTranslated} />
+            ) : (
+              aiTranslated && <AITranslatedBadge className="bg-tile" />
+            )}
           </div>
         )}
 
@@ -299,6 +362,7 @@ const NovelPageClient = ({ book, slug }: { book: Book; slug: string }) => {
                     Написано з допомогою ШІ
                   </span>
                 )}
+
               </div>
             )}
 

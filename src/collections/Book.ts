@@ -177,6 +177,48 @@ export const Books: CollectionConfig = {
       },
     },
     {
+      //перекладач — для подяки на сторінці книги та списку перекладів у профілі.
+      //Заповнюється автоматично з автора заявки при перенесенні (attachBookRequest)
+      name: 'translatedBy',
+      type: 'relationship',
+      relationTo: 'users',
+      hasMany: false,
+      index: true,
+      admin: {
+        position: 'sidebar',
+        condition: (data) => data?.origin !== 'original',
+        description: {
+          en: 'Filled automatically from the book request author when chapters are moved.',
+          uk: 'Заповнюється автоматично автором заявки при перенесенні розділів.',
+        },
+      },
+      access: {
+        update: adminsFieldAccess,
+        create: adminsFieldAccess,
+      },
+      label: {
+        en: 'Translated by',
+        uk: 'Перекладач',
+      },
+    },
+    {
+      name: 'aiTranslated',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        condition: (data) => data?.origin !== 'original',
+      },
+      access: {
+        update: adminsEditorsOrBookOwnerFieldAccess,
+        create: adminsEditorsOrBookOwnerFieldAccess,
+      },
+      label: {
+        en: 'Translated with AI',
+        uk: 'Перекладено з ШІ',
+      },
+    },
+    {
       name: 'coverImage',
       type: 'upload',
       relationTo: 'media',

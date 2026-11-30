@@ -433,6 +433,11 @@ export interface Book {
    * Check this if the text was written with AI assistance.
    */
   isAIAssisted?: boolean | null;
+  /**
+   * Filled automatically from the book request author when chapters are moved.
+   */
+  translatedBy?: (string | null) | User;
+  aiTranslated?: boolean | null;
   coverImage: string | Media;
   description: LexicalRichText<LexicalNodes_E5D827E0>;
   genres: (string | BookGenre)[];
@@ -1454,6 +1459,8 @@ export interface BooksSelect<T extends boolean = true> {
   origin?: T;
   owner?: T;
   isAIAssisted?: T;
+  translatedBy?: T;
+  aiTranslated?: T;
   coverImage?: T;
   description?: T;
   genres?: T;

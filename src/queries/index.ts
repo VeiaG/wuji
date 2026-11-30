@@ -36,6 +36,7 @@ export const queryBookBySlug = cache(async ({ slug }: { slug: string }) => {
       users: {
         nickname: true,
         slug: true,
+        avatar: true,
       },
     },
     overrideAccess: true,
@@ -109,6 +110,42 @@ export const queryAuthorBySlug = cache(async ({ slug }: { slug: string }) => {
 export type UserWithReadProgress = User & {
   readProgresses?: ReadProgress[]
   writtenBooksDocs?: Book[]
+  translatedBooksDocs?: Book[]
+  translatedBooksTotal?: number
+}
+
+// Поля книги для обкладинок у профілі (без популяції owner/author)
+const profileBookSelect = {
+  title: true,
+  slug: true,
+  coverImage: true,
+  genres: true,
+  isAIAssisted: true,
+} as const
+
+/** Переклади користувача (поле translatedBy), з пагінацією */
+export const queryTranslatedBooks = async ({
+  userId,
+  page = 1,
+  limit = 24,
+}: {
+  userId: string
+  page?: number
+  limit?: number
+}) => {
+  const payload = await getPayload({ config: config })
+  return payload.find({
+    collection: 'books',
+    where: {
+      translatedBy: { equals: userId },
+      origin: { not_equals: 'original' },
+    },
+    select: profileBookSelect,
+    page,
+    limit,
+    sort: '-createdAt',
+    overrideAccess: true,
+  })
 }
 
 export const queryUserBySlug = cache(async ({ slug }: { slug: string }) => {
@@ -142,17 +179,13 @@ export const queryUserBySlug = cache(async ({ slug }: { slug: string }) => {
           equals: 'original',
         },
       },
-      select: {
-        title: true,
-        slug: true,
-        coverImage: true,
-        genres: true,
-        isAIAssisted: true,
-      },
+      select: profileBookSelect,
       limit: 12,
       sort: '-createdAt',
       overrideAccess: true,
     })
+
+    const translatedBooksResult = await queryTranslatedBooks({ userId: user.id, limit: 12 })
 
     const readProgressResult = await payload.find({
       collection: 'readProgress',
@@ -179,6 +212,8 @@ export const queryUserBySlug = cache(async ({ slug }: { slug: string }) => {
       ...user,
       readProgresses: readProgressResult.docs,
       writtenBooksDocs: writtenBooksResult.docs,
+      translatedBooksDocs: translatedBooksResult.docs,
+      translatedBooksTotal: translatedBooksResult.totalDocs,
     } as UserWithReadProgress
   }
 
