@@ -62,9 +62,13 @@ const Chapters = ({ book }: { book: Book }) => {
   )
   const lastChapter = lastChapterData?.chapter
   const lastChapterIndex = lastChapterData?.index
+  //без томів — один умовний том на всі розділи
+  const volumes = book.volumes?.length
+    ? book.volumes
+    : [{ id: 'all', name: 'Усі розділи', from: 1, to: Number.MAX_SAFE_INTEGER }]
   const volumeList = (
     <div className="flex flex-col gap-2">
-      {book.volumes?.map((volume, index) =>
+      {volumes.map((volume, index) =>
         isLoading ? (
           <div key={volume.id} className="flex min-h-14 items-center gap-3 rounded-2xl bg-chip px-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-background font-display text-sm font-bold text-primary">
@@ -80,7 +84,7 @@ const Chapters = ({ book }: { book: Book }) => {
             chapters={chapters?.slice(volume.from - 1, volume.to) || []}
             bookSlug={book.slug || ''}
             chapterIndexOffset={volume.from}
-            defaultExpanded={book.volumes?.length === 1}
+            defaultExpanded={volumes.length === 1}
           />
         ),
       )}

@@ -291,7 +291,7 @@ export const Books: CollectionConfig = {
     {
       name: 'volumes',
       type: 'array',
-      minRows: 1,
+      //порожньо — на сайті один том «Усі розділи» (src/components/chapters.tsx)
       fields: [
         {
           name: 'name',
@@ -321,8 +321,8 @@ export const Books: CollectionConfig = {
       },
       admin: {
         description: {
-          en: 'Volumes are used to group chapters. For example, a book can have multiple volumes, each containing a range of chapters.',
-          uk: 'Томи використовуються для групування розділів. Наприклад, книга може мати кілька томів, кожен з яких містить діапазон розділів.',
+          en: 'Volumes are used to group chapters. For example, a book can have multiple volumes, each containing a range of chapters. Leave empty to show all chapters as one list.',
+          uk: 'Томи використовуються для групування розділів. Наприклад, книга може мати кілька томів, кожен з яких містить діапазон розділів. Якщо залишити порожнім — усі розділи показуються одним списком.',
         },
       },
     },
