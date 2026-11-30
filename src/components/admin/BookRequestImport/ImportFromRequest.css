@@ -1,0 +1,11 @@
+.import-from-request__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-3);
+}
+
+.import-from-request__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-2);
+}

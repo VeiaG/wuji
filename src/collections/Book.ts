@@ -64,6 +64,14 @@ export const Books: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     baseListFilter: baseListFilterBooks, // Filter books based on user access
+    components: {
+      edit: {
+        //копіювання полів із заявки на книгу у форму (лише form state)
+        beforeDocumentControls: [
+          '@/components/admin/BookRequestImport/ImportFromRequest.client#ImportFromRequest',
+        ],
+      },
+    },
     group: {
       en: 'Content',
       uk: 'Контент',
