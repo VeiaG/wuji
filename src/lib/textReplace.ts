@@ -102,19 +102,25 @@ export function applyMatchCase(matched: string, replacement: string): string {
   return replacement
 }
 
+/** Позиція одного збігу: у вихідному тексті та в тексті після заміни */
+export type MatchPosition = {
+  index: number
+  length: number
+  /** зсув у новому тексті — попередні заміни могли змінити довжину */
+  newIndex: number
+  newLength: number
+}
+
 export type ReplaceOutcome = {
   text: string
   count: number
-  /** позиція першого збігу у вихідному тексті (-1, якщо збігів немає) */
-  firstIndex: number
-  firstMatchLength: number
-  /** довжина того, чим замінено перший збіг — вона різна при збереженні регістру */
-  firstReplacementLength: number
+  /** позиції перших `maxPositions` збігів — для попереднього перегляду */
+  positions: MatchPosition[]
 }
 
 /**
- * Замінює всі збіги `regex` і принагідно збирає дані для попереднього перегляду
- * першого збігу. Використовує функційний варіант String.replace, тому в
+ * Замінює всі збіги `regex` і принагідно збирає позиції збігів для попереднього
+ * перегляду. Використовує функційний варіант String.replace, тому в
  * буквальному режимі `template` підставляється дослівно (без спецпослідовностей
  * на кшталт `$&`), а в режимі регулярного виразу розкривається вручну.
  */
@@ -122,12 +128,12 @@ export function replaceAll(
   source: string,
   regex: RegExp,
   template: string,
-  options: { useRegex: boolean; preserveCase: boolean },
+  options: { useRegex: boolean; preserveCase: boolean; maxPositions?: number },
 ): ReplaceOutcome {
+  const maxPositions = options.maxPositions ?? Infinity
+  const positions: MatchPosition[] = []
   let count = 0
-  let firstIndex = -1
-  let firstMatchLength = 0
-  let firstReplacementLength = 0
+  let delta = 0
 
   regex.lastIndex = 0
   const text = source.replace(regex, (...args: unknown[]) => {
@@ -135,23 +141,41 @@ export function replaceAll(
     const expanded = options.useRegex ? expandTemplate(template, info) : template
     const result = options.preserveCase ? applyMatchCase(info.match, expanded) : expanded
 
-    if (count === 0) {
-      firstIndex = info.offset
-      firstMatchLength = info.match.length
-      firstReplacementLength = result.length
+    if (positions.length < maxPositions) {
+      positions.push({
+        index: info.offset,
+        length: info.match.length,
+        newIndex: info.offset + delta,
+        newLength: result.length,
+      })
     }
+    delta += result.length - info.match.length
     count += 1
 
     return result
   })
 
-  return { text, count, firstIndex, firstMatchLength, firstReplacementLength }
+  return { text, count, positions }
 }
 
+export type Snippet = {
+  /** текст до збігу (з «…», якщо обрізано) */
+  head: string
+  /** сам збіг */
+  match: string
+  /** текст після збігу */
+  tail: string
+}
+
+const SNIPPET_CONTEXT = 60
+
 /** Фрагмент тексту навколо збігу — для попереднього перегляду */
-export function makeSnippet(text: string, index: number, length: number): string {
-  if (index < 0) return text.slice(0, 120)
-  const start = Math.max(0, index - 60)
-  const end = Math.min(text.length, index + length + 60)
-  return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '')
+export function makeSnippet(text: string, index: number, length: number): Snippet {
+  const start = Math.max(0, index - SNIPPET_CONTEXT)
+  const end = Math.min(text.length, index + length + SNIPPET_CONTEXT)
+  return {
+    head: (start > 0 ? '…' : '') + text.slice(start, index),
+    match: text.slice(index, index + length),
+    tail: text.slice(index + length, end) + (end < text.length ? '…' : ''),
+  }
 }

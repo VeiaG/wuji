@@ -1,0 +1,136 @@
+/* Без @layer: має перебивати payload-default без !important (як у ComplaintsReview) */
+
+.chapter-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-4);
+  padding-bottom: var(--spacer-5);
+}
+
+.chapter-text__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-2);
+}
+
+/* preflight v4 скидає h1–h6 — розмір як у нативних заголовків сторінок */
+.chapter-text__title {
+  margin: 0;
+  font-size: var(--text-heading-xl-font-size);
+  font-weight: var(--text-heading-xl-font-weight);
+  line-height: var(--text-heading-xl-line-height);
+  letter-spacing: var(--text-heading-xl-letter-spacing);
+}
+
+.chapter-text__lead {
+  margin: 0;
+  max-width: 48rem;
+  color: var(--color-text-secondary);
+}
+
+/* панель параметрів: книга → пара «знайти / замінити» → світчі й дії */
+.chapter-text__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-field);
+  padding: var(--spacer-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-bg-secondary);
+}
+
+.chapter-text__panel .field-type {
+  margin-bottom: 0;
+}
+
+.chapter-text__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+  gap: var(--spacing-field);
+}
+
+.chapter-text__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacer-3);
+  padding-top: var(--spacer-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.chapter-text__switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacer-2) var(--spacer-4);
+}
+
+.chapter-text__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacer-2);
+}
+
+.chapter-text__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.chapter-text__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-3);
+}
+
+.chapter-text__chapter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-2);
+  padding: var(--spacer-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-bg-secondary);
+}
+
+.chapter-text__chapter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacer-2);
+}
+
+.chapter-text__chapter-title {
+  overflow: hidden;
+  color: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.chapter-text__chapter-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* порожній лейбл diff-контейнера не має займати місце */
+.chapter-text__diff .field-diff-label:empty {
+  display: none;
+}
+
+.chapter-text__diff .html-diff p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chapter-text__diff .html-diff p + p {
+  margin-top: var(--spacer-2);
+  padding-top: var(--spacer-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.chapter-text__more {
+  margin: 0;
+  color: var(--color-text-secondary);
+}

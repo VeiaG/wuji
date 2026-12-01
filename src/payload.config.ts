@@ -99,6 +99,10 @@ export default buildConfig({
           Component: '@/components/admin/ComplaintsReview/ComplaintsReview#ComplaintsReview',
           path: '/complaints-review',
         },
+        chapterText: {
+          Component: '@/components/admin/ChapterText/ChapterText#ChapterText',
+          path: '/chapter-text',
+        },
       },
     },
   },
@@ -189,6 +193,13 @@ export default buildConfig({
           icon: 'BookOpen',
           label: { en: 'Content', uk: 'Контент' },
           collections: ['books', 'bookChapters', 'bookRequests', 'authors', 'bookGenres'],
+          customItems: [
+            {
+              slug: 'chapter-text',
+              href: '/chapter-text',
+              label: { en: 'Find & replace', uk: 'Пошук і заміна' },
+            },
+          ],
         },
         {
           id: 'media',
