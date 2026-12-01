@@ -1,6 +1,6 @@
 'use server'
 
-import { createPayloadRequest, getPayload } from 'payload'
+import { getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
@@ -9,7 +9,7 @@ import {
   convertMarkdownToLexical,
   editorConfigFactory,
 } from '@payloadcms/richtext-lexical'
-import { withUpdateAccess } from '@/lib/updateAccess'
+import { resolveEditableBook } from '@/lib/updateAccess'
 import { buildRegex, makeSnippet, replaceAll, type Snippet } from '@/lib/textReplace'
 import type { BookChapter } from '@/payload-types'
 
@@ -88,7 +88,6 @@ export async function chapterText(input: ChapterTextInput): Promise<ChapterTextR
   // тож підлаштовувати нічого — режим ігноруємо.
   const preserveCase = !caseSensitive && Boolean(input.preserveCase)
 
-  if (!bookId) return { ok: false, error: 'Не вибрано книгу' }
   if (!find) return { ok: false, error: 'Поле «Знайти» не може бути порожнім' }
   if (useRegex && find.length > MAX_REGEX_PATTERN_LENGTH) {
     return {
@@ -99,26 +98,9 @@ export async function chapterText(input: ChapterTextInput): Promise<ChapterTextR
 
   const payload = await getPayload({ config })
   const { user } = await payload.auth({ headers: await getHeaders() })
-  if (!user) return { ok: false, error: 'Потрібно увійти' }
-  const req = await createPayloadRequest({ payload, user })
-
-  const bookWhere = await withUpdateAccess(req, 'books', { id: { equals: bookId } })
-  const book = bookWhere
-    ? (
-        await payload.find({
-          collection: 'books',
-          where: bookWhere,
-          limit: 1,
-          depth: 0,
-          select: { title: true },
-          req,
-        })
-      ).docs[0]
-    : undefined
-  if (!book) return { ok: false, error: 'Книгу не знайдено або немає доступу до її редагування' }
-
-  const chaptersWhere = await withUpdateAccess(req, 'bookChapters', { book: { equals: book.id } })
-  if (!chaptersWhere) return { ok: false, error: 'Немає доступу до редагування розділів' }
+  const resolved = await resolveEditableBook(payload, user, bookId)
+  if (!resolved.ok) return resolved
+  const { chaptersWhere } = resolved
 
   let regex: RegExp
   try {
@@ -129,15 +111,16 @@ export async function chapterText(input: ChapterTextInput): Promise<ChapterTextR
 
   const editorConfig = await editorConfigFactory.default({ config: payload.config })
 
-  // update-access уже вбудовано в where; Local API за замовчуванням не накладає read-access
+  // update-access уже вбудовано в where, тож read-access не накладаємо (у v4 Local API за
+  // замовчуванням overrideAccess: false)
   const chaptersRes = await payload.find({
+    overrideAccess: true,
     collection: 'bookChapters',
     where: chaptersWhere,
     select: { title: true, content: true },
     sort: '_bookChapters_chapters_order',
     limit: 0,
     depth: 0,
-    req,
   })
 
   const results: ChapterTextResult[] = []
@@ -174,7 +157,7 @@ export async function chapterText(input: ChapterTextInput): Promise<ChapterTextR
         id: chapter.id,
         data: { content: lexicalJSON as unknown as BookChapter['content'] },
         overrideAccess: false,
-        req,
+        user,
         context: { skipRecountingChapters: true },
       })
     }

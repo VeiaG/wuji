@@ -30,10 +30,11 @@ export const ChapterText = async ({
   }
 
   // Лише книги, які користувач може редагувати — за правилами access.update колекції
-  const booksWhere = await getUpdateWhere(req, 'books')
+  const booksWhere = await getUpdateWhere(payload, req.user, 'books')
   const books = booksWhere
     ? (
         await payload.find({
+          overrideAccess: true,
           collection: 'books',
           where: booksWhere,
           select: { title: true },

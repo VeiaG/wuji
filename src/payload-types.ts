@@ -139,20 +139,20 @@ export type SupportedTimezones =
   | 'Pacific/Fiji';
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "LexicalNodes_0E5CB324".
+ * via the `definition` "LexicalNodes_8C1D4DD4".
  */
-export type LexicalNodes_0E5CB324 =
+export type LexicalNodes_8C1D4DD4 =
   | SerializedTextNode
   | SerializedTabNode
   | SerializedLineBreakNode
-  | SerializedParagraphNode<LexicalNodes_0E5CB324>
+  | SerializedParagraphNode<LexicalNodes_8C1D4DD4>
   | SerializedUploadNode<'media'>
   | SerializedUploadNode<'files'>
   | SerializedBlockNode<ComparisonBlock | CodeBlock>
-  | SerializedAutoLinkNode<LexicalNodes_0E5CB324, LexicalLinkFields>
-  | SerializedLinkNode<LexicalNodes_0E5CB324, LexicalLinkFields>
+  | SerializedAutoLinkNode<LexicalNodes_8C1D4DD4, LexicalLinkFields>
+  | SerializedLinkNode<LexicalNodes_8C1D4DD4, LexicalLinkFields>
   | SerializedHorizontalRuleNode
-  | SerializedQuoteNode<LexicalNodes_0E5CB324>
+  | SerializedQuoteNode<LexicalNodes_8C1D4DD4>
   | SerializedRelationshipNode<
       | 'users'
       | 'bookGenres'
@@ -168,30 +168,31 @@ export type LexicalNodes_0E5CB324 =
       | 'reviews'
       | 'notifications'
       | 'pages'
+      | 'aiUsage'
       | 'payload-kv'
       | 'payload-locked-documents'
       | 'payload-preferences'
       | 'payload-migrations'
     >
-  | SerializedListNode<LexicalNodes_0E5CB324>
-  | SerializedListItemNode<LexicalNodes_0E5CB324>
-  | SerializedHeadingNode<LexicalNodes_0E5CB324>;
+  | SerializedListNode<LexicalNodes_8C1D4DD4>
+  | SerializedListItemNode<LexicalNodes_8C1D4DD4>
+  | SerializedHeadingNode<LexicalNodes_8C1D4DD4>;
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "LexicalNodes_E5D827E0".
+ * via the `definition` "LexicalNodes_2AAF4B54".
  */
-export type LexicalNodes_E5D827E0 =
+export type LexicalNodes_2AAF4B54 =
   | SerializedTextNode
   | SerializedTabNode
   | SerializedLineBreakNode
-  | SerializedParagraphNode<LexicalNodes_E5D827E0>
-  | SerializedAutoLinkNode<LexicalNodes_E5D827E0, LexicalLinkFields>
-  | SerializedLinkNode<LexicalNodes_E5D827E0, LexicalLinkFields>
+  | SerializedParagraphNode<LexicalNodes_2AAF4B54>
+  | SerializedAutoLinkNode<LexicalNodes_2AAF4B54, LexicalLinkFields>
+  | SerializedLinkNode<LexicalNodes_2AAF4B54, LexicalLinkFields>
   | SerializedHorizontalRuleNode
   | SerializedUploadNode<'media'>
   | SerializedUploadNode<'files'>
   | SerializedUploadNode<'user-uploads'>
-  | SerializedQuoteNode<LexicalNodes_E5D827E0>
+  | SerializedQuoteNode<LexicalNodes_2AAF4B54>
   | SerializedRelationshipNode<
       | 'users'
       | 'bookGenres'
@@ -207,14 +208,15 @@ export type LexicalNodes_E5D827E0 =
       | 'reviews'
       | 'notifications'
       | 'pages'
+      | 'aiUsage'
       | 'payload-kv'
       | 'payload-locked-documents'
       | 'payload-preferences'
       | 'payload-migrations'
     >
-  | SerializedListNode<LexicalNodes_E5D827E0>
-  | SerializedListItemNode<LexicalNodes_E5D827E0>
-  | SerializedHeadingNode<LexicalNodes_E5D827E0>;
+  | SerializedListNode<LexicalNodes_2AAF4B54>
+  | SerializedListItemNode<LexicalNodes_2AAF4B54>
+  | SerializedHeadingNode<LexicalNodes_2AAF4B54>;
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "LexicalNodes_3DE324E4".
@@ -251,6 +253,7 @@ export interface Config {
     'user-uploads': UserUpload;
     notifications: Notification;
     pages: Page;
+    aiUsage: AiUsage;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -292,6 +295,7 @@ export interface Config {
     'user-uploads': UserUploadsSelect<false> | UserUploadsSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    aiUsage: AiUsageSelect<false> | AiUsageSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -307,12 +311,14 @@ export interface Config {
     'home-page': HomePage;
     footer: Footer;
     'general-settings': GeneralSetting;
+    'ai-settings': AiSetting;
   };
   globalsSelect: {
     banner: BannerSelect<false> | BannerSelect<true>;
     'home-page': HomePageSelect<false> | HomePageSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     'general-settings': GeneralSettingsSelect<false> | GeneralSettingsSelect<true>;
+    'ai-settings': AiSettingsSelect<false> | AiSettingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -439,7 +445,7 @@ export interface Book {
   translatedBy?: (string | null) | User;
   aiTranslated?: boolean | null;
   coverImage: string | Media;
-  description: LexicalRichText<LexicalNodes_E5D827E0>;
+  description: LexicalRichText<LexicalNodes_2AAF4B54>;
   genres: (string | BookGenre)[];
   chapters?: {
     docs?: (string | BookChapter)[];
@@ -447,7 +453,7 @@ export interface Book {
     totalDocs?: number;
   };
   /**
-   * Volumes are used to group chapters. For example, a book can have multiple volumes, each containing a range of chapters.
+   * Volumes are used to group chapters. For example, a book can have multiple volumes, each containing a range of chapters. Leave empty to show all chapters as one list.
    */
   volumes?:
     | {
@@ -533,7 +539,7 @@ export interface BookChapter {
    * Check this if the title contains spoilers.
    */
   isSpoiler?: boolean | null;
-  content: LexicalRichText<LexicalNodes_E5D827E0>;
+  content: LexicalRichText<LexicalNodes_2AAF4B54>;
   addedAt?: string | null;
   book?: (string | null) | Book;
   /**
@@ -551,7 +557,7 @@ export interface BookRequest {
   id: string;
   title: string;
   alternativeNames?: string[] | null;
-  description?: LexicalRichText<LexicalNodes_E5D827E0> | null;
+  description?: LexicalRichText<LexicalNodes_2AAF4B54> | null;
   /**
    * Source, links, anything that helps to create the book.
    */
@@ -592,7 +598,7 @@ export interface BookRequest {
 export interface Author {
   id: string;
   name: string;
-  description?: LexicalRichText<LexicalNodes_E5D827E0> | null;
+  description?: LexicalRichText<LexicalNodes_2AAF4B54> | null;
   books?: {
     docs?: (string | Book)[];
     hasNextPage?: boolean;
@@ -683,7 +689,7 @@ export interface Post {
   title: string;
   shortDescription: string;
   image: string | Media;
-  content: LexicalRichText<LexicalNodes_0E5CB324>;
+  content: LexicalRichText<LexicalNodes_8C1D4DD4>;
   publishedAt: string;
   slug?: string | null;
   meta?: {
@@ -957,7 +963,7 @@ export interface HeroBlock {
  * via the `definition` "RichTextBlock".
  */
 export interface RichTextBlock {
-  content: LexicalRichText<LexicalNodes_0E5CB324>;
+  content: LexicalRichText<LexicalNodes_8C1D4DD4>;
   width?: ('narrow' | 'default') | null;
   id?: string | null;
   blockName?: string | null;
@@ -999,7 +1005,7 @@ export interface CardGridBlock {
       | null;
     iconColor?: ('primary' | 'red' | 'blue' | 'green' | 'purple' | 'orange' | 'cyan' | 'yellow') | null;
     title: string;
-    content?: LexicalRichText<LexicalNodes_E5D827E0> | null;
+    content?: LexicalRichText<LexicalNodes_2AAF4B54> | null;
     links?:
       | {
           label: string;
@@ -1163,6 +1169,32 @@ export interface SeparatorBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "aiUsage".
+ */
+export interface AiUsage {
+  id: string;
+  user: string | User;
+  book?: (string | null) | Book;
+  model: string;
+  /**
+   * Without cached
+   */
+  inputTokens?: number | null;
+  cachedTokens?: number | null;
+  outputTokens?: number | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1252,6 +1284,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pages';
         value: string | Page;
+      } | null)
+    | ({
+        relationTo: 'aiUsage';
+        value: string | AiUsage;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1850,6 +1886,22 @@ export interface SeparatorBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "aiUsage_select".
+ */
+export interface AiUsageSelect<T extends boolean = true> {
+  user?: T;
+  book?: T;
+  model?: T;
+  inputTokens?: T;
+  cachedTokens?: T;
+  outputTokens?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -2092,6 +2144,39 @@ export interface GeneralSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-settings".
+ */
+export interface AiSetting {
+  id: string;
+  enabled?: boolean | null;
+  /**
+   * Anthropic model id, e.g. claude-haiku-5-5 or claude-sonnet-5-5.
+   */
+  model: string;
+  /**
+   * How much the model thinks: higher is more careful and more expensive.
+   */
+  effort: 'low' | 'medium' | 'high' | 'xhigh';
+  /**
+   * Input + output tokens per user per day (Kyiv time). Empty — no limit. Admins are never limited.
+   */
+  dailyTokenLimit?: {
+    editor?: number | null;
+    writer?: number | null;
+  };
+  createdBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: string | User;
+  } | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "banner_select".
  */
 export interface BannerSelect<T extends boolean = true> {
@@ -2213,6 +2298,26 @@ export interface GeneralSettingsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-settings_select".
+ */
+export interface AiSettingsSelect<T extends boolean = true> {
+  enabled?: T;
+  model?: T;
+  effort?: T;
+  dailyTokenLimit?:
+    | T
+    | {
+        editor?: T;
+        writer?: T;
+      };
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "welcome_widget".
  */
 export interface WelcomeWidget {
@@ -2255,7 +2360,8 @@ export interface CollectionQueryWidget {
       | 'reviews'
       | 'user-uploads'
       | 'notifications'
-      | 'pages';
+      | 'pages'
+      | 'aiUsage';
     where?:
       | {
           [k: string]: unknown;
@@ -2296,6 +2402,7 @@ export interface ActivityWidget {
           | 'user-uploads'
           | 'notifications'
           | 'pages'
+          | 'aiUsage'
         )[]
       | null;
   };

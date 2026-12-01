@@ -1,0 +1,16 @@
+/* порожній лейбл diff-контейнера не має займати місце */
+.pairs-diff .field-diff-label:empty {
+  display: none;
+}
+
+.pairs-diff .html-diff p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pairs-diff .html-diff p + p {
+  margin-top: var(--spacer-2);
+  padding-top: var(--spacer-2);
+  border-top: 1px solid var(--color-border);
+}

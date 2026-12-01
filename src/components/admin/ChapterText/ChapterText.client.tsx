@@ -5,19 +5,14 @@ import {
   Banner,
   Button,
   ConfirmationModal,
-  escapeDiffHTML,
-  FieldDiffContainer,
-  getHTMLDiffComponents,
   Gutter,
   Pill,
   SelectInput,
   Switch,
   TextInput,
-  unescapeDiffHTML,
   useConfig,
   useModal,
   useStepNav,
-  useTranslation,
 } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
 import {
@@ -26,6 +21,7 @@ import {
   type ChapterTextResult,
 } from '@/actions/chapterText'
 import type { Snippet } from '@/lib/textReplace'
+import { PairsDiff } from '../shared/PairsDiff.client'
 import './ChapterText.css'
 
 const baseClass = 'chapter-text'
@@ -278,34 +274,15 @@ function ChapterRow({ chapter, applied }: { chapter: ChapterTextResult; applied:
   )
 }
 
-const snippetHTML = (s: Snippet) => `<p>${escapeDiffHTML(s.head + s.match + s.tail)}</p>`
+const snippetText = (s: Snippet) => s.head + s.match + s.tail
 
-// Той самий diff, що й на сторінці версій документа в адмінці
 function ReplaceDiff({ chapter, applied }: { chapter: ChapterTextResult; applied: boolean }) {
-  const { i18n } = useTranslation()
-  const { From, To } = useMemo(
+  const pairs = useMemo(
     () =>
-      getHTMLDiffComponents({
-        fromHTML: chapter.previews.map((p) => snippetHTML(p.before)).join(''),
-        toHTML: chapter.previews.map((p) => snippetHTML(p.after)).join(''),
-        fromLabel: 'Було',
-        toLabel: applied ? 'Стало' : 'Буде',
-        deletedLabel: i18n.t('general:deleted'),
-        tokenizeByCharacter: true,
-        postProcess: unescapeDiffHTML,
-      }),
-    [chapter.previews, applied, i18n],
+      chapter.previews.map((p) => ({ before: snippetText(p.before), after: snippetText(p.after) })),
+    [chapter.previews],
   )
-
-  return (
-    <FieldDiffContainer
-      className={`${baseClass}__diff`}
-      i18n={i18n}
-      label={{ label: false }}
-      From={From}
-      To={To}
-    />
-  )
+  return <PairsDiff pairs={pairs} applied={applied} />
 }
 
 function pluralMatches(n: number): string {

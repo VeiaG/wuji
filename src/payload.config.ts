@@ -38,6 +38,8 @@ import Banner from './collections/globals/Banner'
 import HomePage from './collections/globals/HomePage'
 import Footer from './collections/globals/Footer'
 import GeneralSettings from './collections/globals/GeneralSettings'
+import AiSettings from './collections/globals/AiSettings'
+import AiUsage from './collections/AiUsage'
 import { seedAboutPage } from './seed/aboutPage'
 import { seedFooter } from './seed/footer'
 import { payloadEnhancedSidebar } from '@veiag/payload-enhanced-sidebar'
@@ -67,8 +69,9 @@ const collections: CollectionConfig[] = [
   UserUploads,
   Notifications,
   Pages,
+  AiUsage,
 ]
-const globals: GlobalConfig[] = [Banner, HomePage, Footer, GeneralSettings]
+const globals: GlobalConfig[] = [Banner, HomePage, Footer, GeneralSettings, AiSettings]
 
 export default buildConfig({
   admin: {
@@ -102,6 +105,10 @@ export default buildConfig({
         chapterText: {
           Component: '@/components/admin/ChapterText/ChapterText#ChapterText',
           path: '/chapter-text',
+        },
+        chapterAssistant: {
+          Component: '@/components/admin/ChapterAssistant/ChapterAssistant#ChapterAssistant',
+          path: '/chapter-assistant',
         },
       },
     },
@@ -199,6 +206,11 @@ export default buildConfig({
               href: '/chapter-text',
               label: { en: 'Find & replace', uk: 'Пошук і заміна' },
             },
+            {
+              slug: 'chapter-assistant',
+              href: '/chapter-assistant',
+              label: { en: 'AI assistant', uk: 'ШІ-асистент' },
+            },
           ],
         },
         {
@@ -243,6 +255,7 @@ export default buildConfig({
             'readProgress',
             'notifications',
             'user-uploads',
+            'aiUsage',
           ],
           access: sidebarTabAccess(['admin']),
         },
@@ -253,6 +266,15 @@ export default buildConfig({
           label: { en: 'Pages', uk: 'Сторінки' },
           collections: ['pages'],
           globals: ['home-page', 'footer', 'banner'],
+          access: sidebarTabAccess(['admin']),
+        },
+        {
+          id: 'ai-settings',
+          type: 'link',
+          href: '/globals/ai-settings',
+          icon: 'Sparkles',
+          label: { en: 'AI Settings', uk: 'Налаштування ШІ' },
+          position: 'bottom',
           access: sidebarTabAccess(['admin']),
         },
         {
