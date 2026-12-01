@@ -1182,6 +1182,7 @@ export interface AiUsage {
   inputTokens?: number | null;
   cachedTokens?: number | null;
   outputTokens?: number | null;
+  expiresAt?: string | null;
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -1895,6 +1896,7 @@ export interface AiUsageSelect<T extends boolean = true> {
   inputTokens?: T;
   cachedTokens?: T;
   outputTokens?: T;
+  expiresAt?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

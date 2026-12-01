@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Payload, Where } from 'payload'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
-import { convertLexicalToMarkdown, editorConfigFactory } from '@payloadcms/richtext-lexical'
+import { convertLexicalToMarkdown } from '@payloadcms/richtext-lexical'
+import { getEditorConfig } from '@/lib/editorConfig'
 import { z } from 'zod'
 
 // Чернетка асистента: копія розділів книги у файлі SQLite, один на розмову (як у ranobe-tl).
@@ -119,7 +120,7 @@ async function loadChapters(
   })
   const numberOf = new Map(order.docs.map((d, i) => [String(d.id), i + 1]))
 
-  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+  const editorConfig = getEditorConfig(payload.config)
   const out: SourceChapter[] = []
   for (let page = 1; ; page++) {
     const res = await payload.find({

@@ -3,8 +3,8 @@ import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { ensureChapterOrderIndex } from './lib/db/ensureChapterOrderIndex'
 // import { payloadCloudPlugin } from '@payloadcms/payload-cloud'
 
-import { FixedToolbarFeature, LinkFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
-import { linkableCollections } from './lib/docPath'
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { rootEditorFeatures } from './lib/editorConfig'
 import path from 'path'
 import { buildConfig, type CollectionConfig, type GlobalConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -39,7 +39,7 @@ import HomePage from './collections/globals/HomePage'
 import Footer from './collections/globals/Footer'
 import GeneralSettings from './collections/globals/GeneralSettings'
 import AiSettings from './collections/globals/AiSettings'
-import AiUsage from './collections/AiUsage'
+import AiUsage, { ensureAiUsageExpiryIndex } from './collections/AiUsage'
 import { seedAboutPage } from './seed/aboutPage'
 import { seedFooter } from './seed/footer'
 import { payloadEnhancedSidebar } from '@veiag/payload-enhanced-sidebar'
@@ -146,6 +146,7 @@ export default buildConfig({
     await seedAboutPage(payload)
     // Одноразовий сід футера (колишній хардкод-компонент)
     await seedFooter(payload)
+    await ensureAiUsageExpiryIndex(payload)
   },
   graphQL: {
     disable: true, //Disable GraphQL API, not needed for this project
@@ -161,17 +162,7 @@ export default buildConfig({
     // Без трансформерів: у v4 вони будують головний файл як похідний і зберігають ще й
     // необроблений оригінал. Зменшення й WebP робить hooks/limitImageUpload до збереження.
   },
-  editor: lexicalEditor({
-    features: ({ defaultFeatures }) => [
-      ...defaultFeatures,
-      FixedToolbarFeature(),
-      // Внутрішні посилання — лише на публічні сторінки сайту (без users, media тощо).
-      // Рендер будує URL за актуальним slug: src/components/RichText.tsx
-      LinkFeature({
-        enabledCollections: [...linkableCollections],
-      }),
-    ],
-  }),
+  editor: lexicalEditor({ features: rootEditorFeatures }),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

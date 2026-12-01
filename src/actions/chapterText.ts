@@ -4,11 +4,8 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
-import {
-  convertLexicalToMarkdown,
-  convertMarkdownToLexical,
-  editorConfigFactory,
-} from '@payloadcms/richtext-lexical'
+import { convertLexicalToMarkdown, convertMarkdownToLexical } from '@payloadcms/richtext-lexical'
+import { getEditorConfig } from '@/lib/editorConfig'
 import { resolveEditableBook } from '@/lib/updateAccess'
 import { buildRegex, makeSnippet, replaceAll, type Snippet } from '@/lib/textReplace'
 import type { BookChapter } from '@/payload-types'
@@ -109,7 +106,7 @@ export async function chapterText(input: ChapterTextInput): Promise<ChapterTextR
     return { ok: false, error: 'Некоректний регулярний вираз' }
   }
 
-  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+  const editorConfig = getEditorConfig(payload.config)
 
   // update-access уже вбудовано в where, тож read-access не накладаємо (у v4 Local API за
   // замовчуванням overrideAccess: false)

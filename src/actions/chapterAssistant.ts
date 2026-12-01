@@ -3,7 +3,8 @@
 import { combineQueries, getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
-import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
+import { convertMarkdownToLexical } from '@payloadcms/richtext-lexical'
+import { getEditorConfig } from '@/lib/editorConfig'
 import { z } from 'zod'
 import { ChatId, changedRows, draftFile, rebase, revertDraft } from '@/lib/assistant/draft'
 import { paragraphHunks, wordStats, type DiffPair, type Hunk } from '@/lib/assistant/diff'
@@ -139,7 +140,7 @@ export async function applyDraftChanges(
     ctx.chaptersWhere,
     rows.map((r) => r.id),
   )
-  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+  const editorConfig = getEditorConfig(payload.config)
   const applied: number[] = []
   const skipped: { chapter: number; reason: string }[] = []
 
