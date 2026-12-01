@@ -1,41 +1,24 @@
 'use server'
 
-import { combineQueries, getPayload } from 'payload'
+import { getPayload } from 'payload'
 import config from '@payload-config'
 import { headers as getHeaders } from 'next/headers'
-import { convertMarkdownToLexical } from '@payloadcms/richtext-lexical'
-import { getEditorConfig } from '@/lib/editorConfig'
 import { z } from 'zod'
 import { ChatId, changedRows, draftFile, rebase, revertDraft } from '@/lib/assistant/draft'
-import { paragraphHunks, wordStats, type DiffPair, type Hunk } from '@/lib/assistant/diff'
+import { adminHref, liveUpdatedAt, saveChapter } from '@/lib/assistant/chapters'
+import {
+  MAX_PREVIEW_CHAPTERS,
+  listForNote,
+  textChange,
+  type ReviewItem,
+  type ReviewLoad,
+  type ReviewResult,
+} from '@/lib/assistant/review'
 import { dailyLimitFor, tokensUsedToday } from '@/lib/assistant/usage'
 import { resolveEditableBook } from '@/lib/updateAccess'
-import type { BookChapter } from '@/payload-types'
 
-/** Для скількох розділів показувати diff — як у «Пошуку і заміні» */
-const MAX_PREVIEW_CHAPTERS = 250
-
-const Chapters = z.array(z.number().int()).max(10_000)
-
-export type DraftChange = {
-  chapter: number
-  /** id документа розділу — для посилання в адмінку */
-  id: string
-  /** назва розділу, якою вона буде після застосування */
-  title: string
-  titleChange: DiffPair | null
-  hunks: Hunk[]
-  moreHunks: number
-  /** слів прибрано / додано (назва + текст); 0 для розділів без попереднього перегляду */
-  removed: number
-  added: number
-  /** diff не рахувався — розділ поза першими MAX_PREVIEW_CHAPTERS */
-  noPreview: boolean
-  /** розділ змінили поза чернеткою після її створення — застосування його пропустить */
-  conflict: boolean
-}
-
-type Fail = { ok: false; error: string }
+/** Ключі рев'ю асистента розділів — номери розділів рядком */
+const Keys = z.array(z.string().regex(/^\d+$/)).max(10_000)
 
 async function context(bookId: string, chatId: string) {
   const parsed = ChatId.safeParse(chatId)
@@ -49,33 +32,11 @@ async function context(bookId: string, chatId: string) {
   return { ok: true as const, payload, user, file, chaptersWhere: resolved.chaptersWhere }
 }
 
-/** Живі `updatedAt` розділів, до яких користувач має update-доступ */
-async function liveUpdatedAt(
-  payload: Awaited<ReturnType<typeof getPayload>>,
-  chaptersWhere: Parameters<typeof combineQueries>[0],
-  ids: string[],
-): Promise<Map<string, string>> {
-  if (ids.length === 0) return new Map()
-  const res = await payload.find({
-    overrideAccess: true,
-    collection: 'bookChapters',
-    where: combineQueries({ id: { in: ids } }, chaptersWhere),
-    select: { updatedAt: true },
-    limit: 0,
-    pagination: false,
-    depth: 0,
-  })
-  return new Map(res.docs.map((d) => [String(d.id), d.updatedAt]))
-}
-
 /** Що змінить застосування чернетки, розділ за розділом */
-export async function getDraftChanges(
-  bookId: string,
-  chatId: string,
-): Promise<{ ok: true; changes: DraftChange[] } | Fail> {
+export async function getDraftChanges(bookId: string, chatId: string): Promise<ReviewLoad> {
   const ctx = await context(bookId, chatId)
   if (!ctx.ok) return ctx
-  if (!ctx.file) return { ok: true, changes: [] }
+  if (!ctx.file) return { ok: true, items: [] }
 
   const rows = changedRows(ctx.file)
   const live = await liveUpdatedAt(
@@ -83,41 +44,18 @@ export async function getDraftChanges(
     ctx.chaptersWhere,
     rows.map((r) => r.id),
   )
-  const changes = rows.map((r, i): DraftChange => {
-    const conflict = live.get(r.id) !== r.updatedAt
-    const titleChange = r.title !== r.baseTitle ? { before: r.baseTitle, after: r.title } : null
-    if (i >= MAX_PREVIEW_CHAPTERS) {
-      return {
-        chapter: r.chapter,
-        id: r.id,
-        title: r.title,
-        titleChange,
-        hunks: [],
-        moreHunks: 0,
-        removed: 0,
-        added: 0,
-        noPreview: true,
-        conflict,
-      }
-    }
-    const { hunks, more, stats } = paragraphHunks(r.baseText, r.text)
-    const titleStats = titleChange
-      ? wordStats(titleChange.before, titleChange.after)
-      : { removed: 0, added: 0 }
-    return {
-      chapter: r.chapter,
-      id: r.id,
+  const items = rows.map(
+    (r, i): ReviewItem => ({
+      key: String(r.chapter),
+      heading: `Розділ ${r.chapter}`,
+      short: String(r.chapter),
       title: r.title,
-      titleChange,
-      hunks,
-      moreHunks: more,
-      removed: stats.removed + titleStats.removed,
-      added: stats.added + titleStats.added,
-      noPreview: false,
-      conflict,
-    }
-  })
-  return { ok: true, changes }
+      href: adminHref(ctx.payload, 'bookChapters', r.id),
+      change: textChange(r, i < MAX_PREVIEW_CHAPTERS),
+      conflict: live.get(r.id) !== r.updatedAt,
+    }),
+  )
+  return { ok: true, items }
 }
 
 /**
@@ -127,69 +65,67 @@ export async function getDraftChanges(
 export async function applyDraftChanges(
   bookId: string,
   chatId: string,
-  chapters: number[],
-): Promise<{ ok: true; applied: number[]; skipped: { chapter: number; reason: string }[] } | Fail> {
+  keys: string[],
+): Promise<ReviewResult> {
   const ctx = await context(bookId, chatId)
   if (!ctx.ok) return ctx
   if (!ctx.file) return { ok: false, error: 'Чернетку не знайдено — можливо, вона застаріла' }
   const { payload, user, file } = ctx
 
-  const rows = changedRows(file, Chapters.parse(chapters))
+  const rows = changedRows(file, Keys.parse(keys).map(Number))
   const live = await liveUpdatedAt(
     payload,
     ctx.chaptersWhere,
     rows.map((r) => r.id),
   )
-  const editorConfig = getEditorConfig(payload.config)
-  const applied: number[] = []
-  const skipped: { chapter: number; reason: string }[] = []
+  const applied: string[] = []
+  const skipped: string[] = []
 
   for (const r of rows) {
     const liveAt = live.get(r.id)
     if (!liveAt) {
-      skipped.push({ chapter: r.chapter, reason: 'розділ видалено або немає доступу' })
+      skipped.push(`${r.chapter} (розділ видалено або немає доступу)`)
       continue
     }
     if (liveAt !== r.updatedAt) {
-      skipped.push({ chapter: r.chapter, reason: 'розділ змінили після створення чернетки' })
+      skipped.push(`${r.chapter} (розділ змінили після створення чернетки)`)
       continue
     }
     try {
-      const content = convertMarkdownToLexical({ editorConfig, markdown: r.text })
-      const updated = await payload.update({
-        collection: 'bookChapters',
-        id: r.id,
-        data: {
-          title: r.title.trim(),
-          content: content as unknown as BookChapter['content'],
-        },
-        overrideAccess: false,
-        user,
-        depth: 0,
-        context: { skipRecountingChapters: true },
-      })
-      rebase(file, r.chapter, r.title.trim(), r.text, updated.updatedAt)
-      applied.push(r.chapter)
+      const title = r.title.trim()
+      const updatedAt = await saveChapter(payload, user, r.id, title, r.text)
+      rebase(file, r.chapter, title, r.text, updatedAt)
+      applied.push(String(r.chapter))
     } catch (error) {
-      skipped.push({
-        chapter: r.chapter,
-        reason: error instanceof Error ? error.message : String(error),
-      })
+      skipped.push(`${r.chapter} (${error instanceof Error ? error.message : String(error)})`)
     }
   }
-  return { ok: true, applied, skipped }
+  return {
+    ok: true,
+    applied: applied.length,
+    skipped: skipped.length,
+    note: `[Я застосував розділи: ${listForNote(applied) || 'жодного'}.${
+      skipped.length ? ` Не застосовано: ${skipped.join(', ')}.` : ''
+    }]`,
+  }
 }
 
 /** Повертає вибрані розділи чернетки до збереженого стану */
 export async function discardDraftChanges(
   bookId: string,
   chatId: string,
-  chapters: number[],
-): Promise<{ ok: true } | Fail> {
+  keys: string[],
+): Promise<ReviewResult> {
   const ctx = await context(bookId, chatId)
   if (!ctx.ok) return ctx
-  if (ctx.file) revertDraft(ctx.file, Chapters.parse(chapters))
-  return { ok: true }
+  const chapters = Keys.parse(keys)
+  if (ctx.file) revertDraft(ctx.file, chapters.map(Number))
+  return {
+    ok: true,
+    applied: chapters.length,
+    skipped: 0,
+    note: `[Я відкинув зміни в розділах: ${listForNote(chapters)}.]`,
+  }
 }
 
 /** Скільки токенів лишилось на сьогодні (`limit: null` — без ліміту) */

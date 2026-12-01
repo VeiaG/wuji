@@ -11,61 +11,75 @@ import {
   NewTabIcon,
   ShimmerEffect,
   toast,
-  useConfig,
   useModal,
 } from '@payloadcms/ui'
-import { formatAdminURL } from 'payload/shared'
 import { AlertTriangle } from 'lucide-react'
-import {
-  applyDraftChanges,
-  discardDraftChanges,
-  getDraftChanges,
-  type DraftChange,
-} from '@/actions/chapterAssistant'
+import type {
+  ReviewComplaint,
+  ReviewItem,
+  ReviewLoad,
+  ReviewResult,
+  Verdict,
+} from '@/lib/assistant/review'
 import { PairsDiff } from '../shared/PairsDiff.client'
 
 const b = 'draft-review'
 
 type Filter = 'all' | 'picked' | 'conflicts'
+type Verdicts = Record<string, Verdict | null>
+
+export type ReviewActions = {
+  load: () => Promise<ReviewLoad>
+  /** `verdicts` — рішення по скаргах, змінені користувачем */
+  apply: (keys: string[], verdicts: Verdicts) => Promise<ReviewResult>
+  discard: (keys: string[]) => Promise<ReviewResult>
+}
 
 type Props = {
   slug: string
-  bookId: string
-  chatId: string
+  actions: ReviewActions
   /** нотатка для асистента про застосоване/відкинуте */
   onDone: (note: string) => void
 }
 
-const listChapters = (xs: number[]) =>
-  xs.length > 12 ? `${xs.slice(0, 12).join(', ')} і ще ${xs.length - 12}` : xs.join(', ')
+const VERDICTS: { value: Verdict | null; label: string }[] = [
+  { value: 'resolved', label: 'Виправлено' },
+  { value: 'rejected', label: 'Відхилено' },
+  { value: null, label: 'Без рішення' },
+]
 
 /** Зміни чернетки на весь екран: вибрати розділи, застосувати їх або повернути */
-export function DraftReview({ slug, bookId, chatId, onDone }: Props) {
+export function DraftReview({ slug, actions, onDone }: Props) {
   const { modalState, openModal } = useModal()
   const open = !!modalState[slug]?.isOpen
   const confirmSlug = `${slug}-confirm`
 
-  const [changes, setChanges] = useState<DraftChange[] | null>(null)
-  const [picked, setPicked] = useState<Set<number>>(new Set())
-  const [active, setActive] = useState<number | null>(null)
+  const [items, setItems] = useState<ReviewItem[] | null>(null)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [verdicts, setVerdicts] = useState<Verdicts>({})
+  const [active, setActive] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [pending, start] = useTransition()
   const rootRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
+  // дії — замикання на chatId, що створюються на кожен рендер батька: тримаємо останні в ref
+  const actionsRef = useRef(actions)
+  useEffect(() => {
+    actionsRef.current = actions
+  })
 
-  const show = useCallback((res: Awaited<ReturnType<typeof getDraftChanges>>) => {
+  const show = useCallback((res: ReviewLoad) => {
     if (!res.ok) {
       toast.error(res.error)
       return
     }
-    setChanges(res.changes)
+    setItems(res.items)
+    setVerdicts({})
     // конфліктні розділи застосування однаково пропустить — не відмічаємо їх
-    setPicked(new Set(res.changes.filter((c) => !c.conflict).map((c) => c.chapter)))
+    setPicked(new Set(res.items.filter((c) => !c.conflict).map((c) => c.key)))
     setActive((a) =>
-      a !== null && res.changes.some((c) => c.chapter === a)
-        ? a
-        : (res.changes[0]?.chapter ?? null),
+      a !== null && res.items.some((c) => c.key === a) ? a : (res.items[0]?.key ?? null),
     )
   }, [])
 
@@ -73,52 +87,57 @@ export function DraftReview({ slug, bookId, chatId, onDone }: Props) {
     if (!open) return
     rootRef.current?.focus()
     let cancelled = false
-    getDraftChanges(bookId, chatId).then((res) => {
+    actionsRef.current.load().then((res) => {
       if (!cancelled) show(res)
     })
     return () => {
       cancelled = true
     }
-  }, [open, bookId, chatId, show])
+  }, [open, show])
 
-  const all = useMemo(() => changes ?? [], [changes])
+  const all = useMemo(() => items ?? [], [items])
   const shown = useMemo(
     () =>
       all.filter((c) =>
-        filter === 'picked' ? picked.has(c.chapter) : filter === 'conflicts' ? c.conflict : true,
+        filter === 'picked' ? picked.has(c.key) : filter === 'conflicts' ? c.conflict : true,
       ),
     [all, filter, picked],
   )
-  const current = all.find((c) => c.chapter === active) ?? shown[0]
+  const current = all.find((c) => c.key === active) ?? shown[0]
   const totals = useMemo(
     () =>
-      all.reduce((t, c) => ({ removed: t.removed + c.removed, added: t.added + c.added }), {
-        removed: 0,
-        added: 0,
-      }),
+      all.reduce(
+        (t, c) => ({
+          removed: t.removed + (c.change?.removed ?? 0),
+          added: t.added + (c.change?.added ?? 0),
+        }),
+        { removed: 0, added: 0 },
+      ),
     [all],
   )
   const conflicts = all.filter((c) => c.conflict).length
-  const pickedList = [...picked].sort((x, y) => x - y)
+  const complaintCount = all.reduce((n, c) => n + (c.complaints?.length ?? 0), 0)
+  const pickedList = all.filter((c) => picked.has(c.key)).map((c) => c.key)
+  const verdictOf = (c: ReviewComplaint) => (c.id in verdicts ? verdicts[c.id] : c.verdict)
 
-  const select = (chapter: number) => {
-    setActive(chapter)
+  const select = (key: string) => {
+    setActive(key)
     bodyRef.current?.scrollTo({ top: 0 })
   }
   const move = (step: 1 | -1) => {
     if (!shown.length) return
-    const i = shown.findIndex((c) => c.chapter === current?.chapter)
+    const i = shown.findIndex((c) => c.key === current?.key)
     const next = shown[Math.min(shown.length - 1, Math.max(0, i + step))]
-    select(next.chapter)
+    select(next.key)
     listRef.current
-      ?.querySelector(`[data-chapter="${next.chapter}"]`)
+      ?.querySelector(`[data-key="${CSS.escape(next.key)}"]`)
       ?.scrollIntoView({ block: 'nearest' })
   }
-  const toggle = (chapter: number) =>
+  const toggle = (key: string) =>
     setPicked((s) => {
       const next = new Set(s)
-      if (next.has(chapter)) next.delete(chapter)
-      else next.add(chapter)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
       return next
     })
 
@@ -133,51 +152,35 @@ export function DraftReview({ slug, bookId, chatId, onDone }: Props) {
       move(-1)
     } else if (e.key === ' ' && current && !target.closest('button, a')) {
       e.preventDefault()
-      toggle(current.chapter)
+      toggle(current.key)
     }
   }
 
-  const apply = () =>
+  const run = (call: () => Promise<ReviewResult>, done: string) =>
     start(async () => {
-      const res = await applyDraftChanges(bookId, chatId, pickedList)
+      const res = await call()
       if (!res.ok) {
         toast.error(res.error)
         return
       }
-      const { applied, skipped } = res
-      if (applied.length) {
-        toast.success(
-          `Збережено розділів: ${applied.length}${skipped.length ? `, не застосовано: ${skipped.length}` : ''}`,
-        )
-      } else toast.error('Жоден розділ не застосовано')
-      onDone(
-        `[Я застосував розділи: ${listChapters(applied) || 'жодного'}.${
-          skipped.length
-            ? ` Не застосовано: ${skipped.map((s) => `${s.chapter} (${s.reason})`).join(', ')}.`
-            : ''
-        }]`,
-      )
-      show(await getDraftChanges(bookId, chatId))
+      if (res.applied) {
+        toast.success(`${done}: ${res.applied}${res.skipped ? `, пропущено: ${res.skipped}` : ''}`)
+      } else toast.error('Нічого не застосовано')
+      onDone(res.note)
+      show(await actionsRef.current.load())
     })
 
-  const discard = () =>
-    start(async () => {
-      const res = await discardDraftChanges(bookId, chatId, pickedList)
-      if (!res.ok) {
-        toast.error(res.error)
-        return
-      }
-      toast.success(`Повернуто розділів: ${pickedList.length}`)
-      onDone(`[Я відкинув зміни в розділах: ${listChapters(pickedList)}.]`)
-      show(await getDraftChanges(bookId, chatId))
-    })
-
-  const title = !changes
+  const title = !items
     ? 'Зміни в чернетці'
     : all.length
-      ? `Зміни в чернетці · розділів: ${all.length} · −${totals.removed} +${totals.added} слів${
-          conflicts ? ` · конфліктів: ${conflicts}` : ''
-        }`
+      ? [
+          `Зміни в чернетці · розділів: ${all.length}`,
+          totals.removed || totals.added ? `−${totals.removed} +${totals.added} слів` : '',
+          complaintCount ? `скарг: ${complaintCount}` : '',
+          conflicts ? `конфліктів: ${conflicts}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
       : 'Зміни в чернетці · змін немає'
 
   return (
@@ -209,7 +212,7 @@ export function DraftReview({ slug, bookId, chatId, onDone }: Props) {
                     partialChecked={picked.size > 0 && picked.size < all.length}
                     onToggle={() =>
                       setPicked(
-                        picked.size === all.length ? new Set() : new Set(all.map((c) => c.chapter)),
+                        picked.size === all.length ? new Set() : new Set(all.map((c) => c.key)),
                       )
                     }
                   />
@@ -217,40 +220,45 @@ export function DraftReview({ slug, bookId, chatId, onDone }: Props) {
               )}
             </div>
             <div ref={listRef} className={`${b}__list`}>
-              {!changes && <ShimmerEffect height={240} />}
+              {!items && <ShimmerEffect height={240} />}
               {shown.map((c) => (
                 <div
-                  key={c.chapter}
-                  data-chapter={c.chapter}
-                  className={`${b}__row${current?.chapter === c.chapter ? ` ${b}__row--active` : ''}`}
-                  onClick={() => select(c.chapter)}
+                  key={c.key}
+                  data-key={c.key}
+                  className={`${b}__row${current?.key === c.key ? ` ${b}__row--active` : ''}`}
+                  onClick={() => select(c.key)}
                 >
                   <span onClick={(e) => e.stopPropagation()}>
-                    <CheckboxInput
-                      checked={picked.has(c.chapter)}
-                      onToggle={() => toggle(c.chapter)}
-                    />
+                    <CheckboxInput checked={picked.has(c.key)} onToggle={() => toggle(c.key)} />
                   </span>
                   <div className={`${b}__row-main`}>
                     <div className={`${b}__row-top`}>
-                      <span className={`${b}__num`}>{c.chapter}</span>
+                      <span className={`${b}__num`}>{c.short}</span>
                       {c.conflict && (
                         <AlertTriangle className={`${b}__warn`} aria-label="Конфлікт" />
                       )}
-                      {!c.noPreview && <Stats removed={c.removed} added={c.added} />}
+                      {c.change && !c.change.noPreview ? (
+                        <Stats removed={c.change.removed} added={c.change.added} />
+                      ) : c.complaints?.length ? (
+                        <span className={`${b}__stats`}>скарг: {c.complaints.length}</span>
+                      ) : null}
                     </div>
                     <span className={`${b}__row-title`}>{c.title}</span>
                   </div>
                 </div>
               ))}
-              {changes && !shown.length && <p className={`${b}__muted`}>Тут нічого немає.</p>}
+              {items && !shown.length && <p className={`${b}__muted`}>Тут нічого немає.</p>}
             </div>
           </aside>
 
           <div ref={bodyRef} className={`${b}__body`}>
             {current ? (
-              <ChapterDiff change={current} />
-            ) : changes ? (
+              <ItemView
+                item={current}
+                verdictOf={verdictOf}
+                onVerdict={(id, v) => setVerdicts((s) => ({ ...s, [id]: v }))}
+              />
+            ) : items ? (
               <p className={`${b}__placeholder`}>Немає змін для перегляду.</p>
             ) : (
               <ShimmerEffect height={320} />
@@ -279,9 +287,9 @@ export function DraftReview({ slug, bookId, chatId, onDone }: Props) {
           />
           {current && (
             <CheckboxInput
-              label={`Вибрати розділ ${current.chapter}`}
-              checked={picked.has(current.chapter)}
-              onToggle={() => toggle(current.chapter)}
+              label={`Вибрати: ${current.short}`}
+              checked={picked.has(current.key)}
+              onToggle={() => toggle(current.key)}
             />
           )}
           <span className={`${b}__hint`}>J/K або ↑/↓ — перехід, пробіл — вибрати</span>
@@ -290,7 +298,7 @@ export function DraftReview({ slug, bookId, chatId, onDone }: Props) {
               buttonStyle="secondary"
               margin={false}
               disabled={pending || !picked.size}
-              onClick={discard}
+              onClick={() => run(() => actionsRef.current.discard(pickedList), 'Відкинуто')}
             >
               Відкинути: {picked.size}
             </Button>
@@ -308,9 +316,11 @@ export function DraftReview({ slug, bookId, chatId, onDone }: Props) {
       <ConfirmationModal
         modalSlug={confirmSlug}
         heading="Застосувати зміни?"
-        body={`Буде змінено розділів: ${picked.size}. Відкату немає — зміни остаточні.`}
+        body={`Буде застосовано розділів: ${picked.size}. Відкату немає — зміни остаточні.${
+          complaintCount ? ' Автори скарг із рішенням «Виправлено» отримають сповіщення.' : ''
+        }`}
         confirmLabel="Застосувати"
-        onConfirm={apply}
+        onConfirm={() => run(() => actionsRef.current.apply(pickedList, verdicts), 'Застосовано')}
       />
     </Drawer>
   )
@@ -325,47 +335,95 @@ function Stats({ removed, added }: { removed: number; added: number }) {
   )
 }
 
-function ChapterDiff({ change }: { change: DraftChange }) {
-  const { config } = useConfig()
-  const href = formatAdminURL({
-    adminRoute: config.routes.admin,
-    path: `/collections/bookChapters/${change.id}`,
-  })
-  const places = change.hunks.length + change.moreHunks
+function ItemView({
+  item,
+  verdictOf,
+  onVerdict,
+}: {
+  item: ReviewItem
+  verdictOf: (c: ReviewComplaint) => Verdict | null
+  onVerdict: (id: string, v: Verdict | null) => void
+}) {
+  const change = item.change
+  const places = change ? change.hunks.length + change.moreHunks : 0
 
   return (
     <div className={`${b}__chapter`}>
       <div className={`${b}__chapter-head`}>
         <div className={`${b}__chapter-heading`}>
-          <p className={`${b}__muted`}>Розділ {change.chapter}</p>
-          <h2 className={`${b}__chapter-title`}>{change.title}</h2>
-          {!change.noPreview && (
+          <p className={`${b}__muted`}>{item.heading}</p>
+          <h2 className={`${b}__chapter-title`}>{item.title}</h2>
+          {change && !change.noPreview && (
             <p className={`${b}__muted`}>
               <Stats removed={change.removed} added={change.added} /> слів
               {places > 0 && ` · місць у тексті: ${places}`}
             </p>
           )}
         </div>
-        <Button
-          el="anchor"
-          url={href}
-          newTab
-          buttonStyle="secondary"
-          margin={false}
-          icon={<NewTabIcon />}
-        >
-          Відкрити розділ
-        </Button>
+        {item.href && (
+          <Button
+            el="anchor"
+            url={item.href}
+            newTab
+            buttonStyle="secondary"
+            margin={false}
+            icon={<NewTabIcon />}
+          >
+            Відкрити розділ
+          </Button>
+        )}
       </div>
 
-      {change.conflict && (
+      {item.conflict && (
         <Banner type="danger">
           Розділ змінили після створення чернетки. Його застосування буде пропущено, щоб не втратити
           ту зміну: відкиньте його тут і попросіть асистента повторити.
         </Banner>
       )}
 
-      {change.noPreview ? (
+      {item.complaints && item.complaints.length > 0 && (
+        <section className={`${b}__section`}>
+          <h3 className={`${b}__section-title`}>Скарги</h3>
+          {item.complaints.map((c) => {
+            const verdict = verdictOf(c)
+            return (
+              <div key={c.id} className={`${b}__complaint`}>
+                <blockquote className={`${b}__quote`}>{c.selectedText}</blockquote>
+                {c.description && <p className={`${b}__complaint-text`}>{c.description}</p>}
+                {c.note && <p className={`${b}__muted`}>Асистент: {c.note}</p>}
+                <div className={`${b}__verdicts`}>
+                  {VERDICTS.map((v) => (
+                    <Button
+                      key={String(v.value)}
+                      buttonStyle={verdict === v.value ? 'secondary' : 'ghost'}
+                      margin={false}
+                      onClick={() => onVerdict(c.id, v.value)}
+                    >
+                      {v.label}
+                    </Button>
+                  ))}
+                  <Button
+                    el="anchor"
+                    url={c.href}
+                    newTab
+                    buttonStyle="ghost"
+                    margin={false}
+                    icon={<NewTabIcon />}
+                  >
+                    Скарга
+                  </Button>
+                </div>
+              </div>
+            )
+          })}
+        </section>
+      )}
+
+      {!change ? (
+        item.complaints?.length ? (
+          <p className={`${b}__muted`}>Текст розділу не змінювався.</p>
+        ) : null
+      ) : change.noPreview ? (
         <Banner>
           Diff показується лише для перших 250 змінених розділів. Цей розділ можна застосувати без
           попереднього перегляду або перевірити після застосування.

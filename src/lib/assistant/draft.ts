@@ -18,7 +18,7 @@ import { z } from 'zod'
 // Чернетки живуть у /tmp контейнера: прод — один процес (Coolify, один контейнер), редеплой
 // їх стирає, що прийнятно за 24-год терміну життя.
 
-const DIR = process.env.ASSISTANT_DRAFTS_DIR || path.join(tmpdir(), 'wuji-assistant')
+export const DIR = process.env.ASSISTANT_DRAFTS_DIR || path.join(tmpdir(), 'wuji-assistant')
 /** Чернетки, яких не чіпали довше, видаляються при створенні нової */
 const MAX_AGE_MS = 24 * 3600_000
 const MAX_ROWS = 300
@@ -33,17 +33,21 @@ const sqlite = () => process.getBuiltinModule('node:sqlite') as Sqlite
 
 export const ChatId = z.string().regex(/^[\w-]{1,80}$/, 'Некоректний id розмови')
 
+/** `bookId` — книга асистента розділів або інший простір чернеток (напр. `complaints`) */
 export type DraftKey = { userId: string; bookId: string; chatId: string }
 
+/** Ключ розділу в чернетці: номер у книзі (асистент розділів) або id розділу (скарги) */
+export type ChapterKey = number | string
+
 /** userId у назві — щоб чужий chatId не відкрив чужу чернетку */
-function draftPath({ userId, bookId, chatId }: DraftKey): string {
+export function draftPath({ userId, bookId, chatId }: DraftKey): string {
   const safe = (v: string) => v.replace(/[^\w-]/g, '')
   return path.join(DIR, `${safe(userId)}-${safe(bookId)}-${ChatId.parse(chatId)}.sqlite`)
 }
 
-const NOT_EMPTY_TRIGGER =
+export const NOT_EMPTY_TRIGGER =
   "CREATE TRIGGER chapters_not_empty BEFORE UPDATE OF title, text ON chapters WHEN NEW.title IS NULL OR trim(NEW.title) = '' OR NEW.text IS NULL OR trim(NEW.text) = '' BEGIN SELECT RAISE(ABORT, 'title and text cannot be empty'); END;"
-const NO_INSERT_TRIGGER =
+export const NO_INSERT_TRIGGER =
   "CREATE TRIGGER chapters_no_insert BEFORE INSERT ON chapters BEGIN SELECT RAISE(ABORT, 'chapters cannot be added'); END;"
 
 const SCHEMA = `
@@ -54,21 +58,21 @@ CREATE TRIGGER chapters_no_delete BEFORE DELETE ON chapters BEGIN SELECT RAISE(A
 CREATE TRIGGER chapters_fixed BEFORE UPDATE OF chapter ON chapters BEGIN SELECT RAISE(ABORT, 'only title and text can change'); END;
 ${NOT_EMPTY_TRIGGER}
 `
-const BASE_LOCK = `
+export const BASE_LOCK = `
 CREATE TRIGGER base_no_insert BEFORE INSERT ON base BEGIN SELECT RAISE(ABORT, 'base is read-only'); END;
 CREATE TRIGGER base_no_update BEFORE UPDATE ON base BEGIN SELECT RAISE(ABORT, 'base is read-only'); END;
 CREATE TRIGGER base_no_delete BEFORE DELETE ON base BEGIN SELECT RAISE(ABORT, 'base is read-only'); END;
 `
-const BASE_UNLOCK =
+export const BASE_UNLOCK =
   'DROP TRIGGER base_no_insert; DROP TRIGGER base_no_update; DROP TRIGGER base_no_delete;'
 
-function open(file: string) {
+export function open(file: string) {
   const db = new (sqlite().DatabaseSync)(file)
   db.exec('PRAGMA busy_timeout = 10000')
   return db
 }
 
-function cleanup() {
+export function cleanup() {
   try {
     for (const f of readdirSync(DIR)) {
       const p = path.join(DIR, f)
@@ -79,7 +83,7 @@ function cleanup() {
   }
 }
 
-function exists(file: string): boolean {
+export function exists(file: string): boolean {
   try {
     return statSync(file).isFile()
   } catch {
@@ -90,7 +94,7 @@ function exists(file: string): boolean {
 const creating = new Map<string, Promise<string>>()
 
 /** Розділ книги, як його бачить чернетка */
-type SourceChapter = {
+export type SourceChapter = {
   chapter: number
   id: string
   title: string
@@ -103,7 +107,7 @@ type SourceChapter = {
  * Номер рахується за всіма розділами книги, а в чернетку потрапляють лише ті, що проходять
  * `chaptersWhere` (update-access користувача).
  */
-async function loadChapters(
+export async function loadChapters(
   payload: Payload,
   bookId: string,
   chaptersWhere: Where,
@@ -201,7 +205,7 @@ export function draftFile(key: DraftKey): string | null {
 }
 
 export interface DraftRow {
-  index: number
+  index: ChapterKey
   title: string
   text: string
 }
@@ -422,10 +426,13 @@ export const EditInput = z.object({
 const count = (text: string, find: string) => (find ? text.split(find).length - 1 : 0)
 
 /** Застосовує буквальні правки до чернетки по черзі; кожна замінює всі входження в полі */
-export function editDraft(file: string, edits: Edit[]) {
+export function editDraft(
+  file: string,
+  edits: { chapter: ChapterKey; field: 'title' | 'text'; find: string; replace: string }[],
+) {
   const d = open(file)
   const results: {
-    chapter: number
+    chapter: ChapterKey
     field: string
     find: string
     occurrences: number
@@ -475,7 +482,7 @@ export function editDraft(file: string, edits: Edit[]) {
 
 // ---- рев'ю ----
 
-function changedChapters(file: string): number[] {
+function changedChapters(file: string): ChapterKey[] {
   const d = open(file)
   try {
     return (
@@ -483,7 +490,7 @@ function changedChapters(file: string): number[] {
         .prepare(
           'SELECT c.chapter FROM chapters c JOIN base b USING (chapter) WHERE c.title IS NOT b.title OR c.text IS NOT b.text ORDER BY c.chapter',
         )
-        .all() as { chapter: number }[]
+        .all() as { chapter: ChapterKey }[]
     ).map((r) => r.chapter)
   } finally {
     d.close()
@@ -491,7 +498,7 @@ function changedChapters(file: string): number[] {
 }
 
 /** Повертає розділи чернетки до base (усі змінені, якщо не вказано) */
-export function revertDraft(file: string, chapters?: number[]) {
+export function revertDraft(file: string, chapters?: ChapterKey[]) {
   const d = open(file)
   try {
     const sql =
@@ -509,7 +516,7 @@ export function revertDraft(file: string, chapters?: number[]) {
 }
 
 export type ChangedRow = {
-  chapter: number
+  chapter: ChapterKey
   id: string
   title: string
   text: string
@@ -519,7 +526,7 @@ export type ChangedRow = {
 }
 
 /** Змінені розділи чернетки разом з базою */
-export function changedRows(file: string, chapters?: number[]): ChangedRow[] {
+export function changedRows(file: string, chapters?: ChapterKey[]): ChangedRow[] {
   const d = open(file)
   try {
     const rows = d
@@ -538,7 +545,7 @@ export function changedRows(file: string, chapters?: number[]): ChangedRow[] {
 /** Застосований розділ стає новою базою чернетки */
 export function rebase(
   file: string,
-  chapter: number,
+  chapter: ChapterKey,
   title: string,
   text: string,
   updatedAt: string,

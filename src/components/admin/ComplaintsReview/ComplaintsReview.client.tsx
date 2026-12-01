@@ -11,6 +11,7 @@ import {
   SelectInput,
   ShimmerEffect,
   toast,
+  useAuth,
   useConfig,
   useStepNav,
 } from '@payloadcms/ui'
@@ -57,6 +58,8 @@ export function ComplaintsReviewClient() {
   const apiURL = `${config.serverURL}${config.routes.api}`
   const adminRoute = config.routes.admin
   const { setStepNav } = useStepNav()
+  const { user } = useAuth<User>()
+  const isAdmin = !!user?.roles?.includes('admin')
 
   const [complaints, setComplaints] = useState<Complaint[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -178,6 +181,19 @@ export function ComplaintsReviewClient() {
             }}
           />
         </div>
+        {isAdmin && (
+          <Button
+            el="link"
+            to={formatAdminURL({
+              adminRoute,
+              path: `/complaint-assistant${activeId ? `?complaint=${activeId}` : ''}`,
+            })}
+            buttonStyle="secondary"
+            margin={false}
+          >
+            Розібрати з ШІ
+          </Button>
+        )}
       </header>
 
       {error && <Banner type="danger">{error}</Banner>}

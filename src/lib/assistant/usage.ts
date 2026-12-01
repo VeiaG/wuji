@@ -78,7 +78,7 @@ function billableInput(usage: LanguageModelUsage): number {
 
 export async function recordUsage(
   payload: Payload,
-  args: { userId: string; bookId: string; model: string; usage: LanguageModelUsage },
+  args: { userId: string; bookId?: string; model: string; usage: LanguageModelUsage },
 ) {
   const { usage } = args
   await payload.create({

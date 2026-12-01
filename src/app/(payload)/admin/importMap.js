@@ -50,6 +50,7 @@ import { NativeTabsPanel as NativeTabsPanel_1991e0cd7459bf6a1f4021425d377371 } f
 import { ComplaintsReview as ComplaintsReview_6744d16a2f11193edad280eb0bdbde63 } from '@/components/admin/ComplaintsReview/ComplaintsReview'
 import { ChapterText as ChapterText_a0c6e1e789553774fbaa38a8834a4670 } from '@/components/admin/ChapterText/ChapterText'
 import { ChapterAssistant as ChapterAssistant_a0c6f324c0288635cf40813c7dae1b62 } from '@/components/admin/ChapterAssistant/ChapterAssistant'
+import { ComplaintAssistant as ComplaintAssistant_c7c3b4cc9f754eb05eb8fcc52578f625 } from '@/components/admin/ComplaintAssistant/ComplaintAssistant'
 import { MCPAuthorizeView as MCPAuthorizeView_a5859e694d23fd11a46e2dcf78fce1a2 } from '@payloadcms/plugin-mcp/rsc'
 import { WelcomeWidget as WelcomeWidget_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
 import { CollectionCards as CollectionCards_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
@@ -115,6 +116,7 @@ export const importMap = {
   "@/components/admin/ComplaintsReview/ComplaintsReview#ComplaintsReview": ComplaintsReview_6744d16a2f11193edad280eb0bdbde63,
   "@/components/admin/ChapterText/ChapterText#ChapterText": ChapterText_a0c6e1e789553774fbaa38a8834a4670,
   "@/components/admin/ChapterAssistant/ChapterAssistant#ChapterAssistant": ChapterAssistant_a0c6f324c0288635cf40813c7dae1b62,
+  "@/components/admin/ComplaintAssistant/ComplaintAssistant#ComplaintAssistant": ComplaintAssistant_c7c3b4cc9f754eb05eb8fcc52578f625,
   "@payloadcms/plugin-mcp/rsc#MCPAuthorizeView": MCPAuthorizeView_a5859e694d23fd11a46e2dcf78fce1a2,
   "@payloadcms/ui/rsc#WelcomeWidget": WelcomeWidget_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui/rsc#CollectionCards": CollectionCards_ab83ff7e88da8d3530831f296ec4756a,

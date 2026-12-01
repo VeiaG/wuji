@@ -1,18 +1,6 @@
-import {
-  convertToModelMessages,
-  hasToolCall,
-  stepCountIs,
-  streamText,
-  tool,
-  type InferUITools,
-  type UIMessage,
-} from 'ai'
-import { createAnthropic } from '@ai-sdk/anthropic'
-import { getPayload } from 'payload'
-import config from '@payload-config'
+import { tool, type InferUITools, type UIMessage } from 'ai'
 import { z } from 'zod'
 import {
-  ChatId,
   EditInput,
   SQL_TABLE,
   SqlInput,
@@ -23,15 +11,12 @@ import {
   runSql,
 } from '@/lib/assistant/draft'
 import { ReadInput, SearchInput, readChapter, search } from '@/lib/assistant/search'
-import { countedTokens, dailyLimitFor, recordUsage, tokensUsedToday } from '@/lib/assistant/usage'
+import { fail, prepareAgent, streamAgent } from '@/lib/assistant/agent'
 import { resolveEditableBook } from '@/lib/updateAccess'
-import { DEFAULT_AI_MODEL } from '@/collections/globals/AiSettings'
 
 // Статичний сегмент має пріоритет над catch-all `api/[...slug]` Payload
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
-
-const MAX_STEPS = 40
 
 const ShowInput = z.object({
   summary: z
@@ -105,82 +90,16 @@ How to work:
 - Work through the whole task, then call show_changes once and stop. The user reviews the changes, applies or discards them chapter by chapter, and the next message tells you what happened. Applied chapters are saved; discarded ones are back as they were in the draft.
 - Talk to the user in the language they write in (usually Ukrainian). Be brief: say what you found (counts, forms) and what you changed.`
 
-/** Одна відповідь на користувача водночас (прод — один процес) */
-const active = new Set<string>()
-
-// useChat показує тіло невдалої відповіді як помилку, тож помилки — простим текстом
-const fail = (message: string, status: number) => new Response(message, { status })
-
 export async function POST(req: Request) {
-  const payload = await getPayload({ config })
-  const { user } = await payload.auth({ headers: req.headers })
-  if (!user) return fail('Потрібно увійти', 401)
+  const ctx = await prepareAgent<AssistantMessage>(req)
+  if (ctx instanceof Response) return ctx
 
-  const body = (await req.json()) as { id?: string; bookId?: string; messages: AssistantMessage[] }
-  const chatId = ChatId.safeParse(body.id)
-  if (!chatId.success) return fail('Розмова без коректного id', 400)
-
-  const resolved = await resolveEditableBook(payload, user, body.bookId ?? '')
+  const resolved = await resolveEditableBook(ctx.payload, ctx.user, String(ctx.body.bookId ?? ''))
   if (!resolved.ok) return fail(resolved.error, 403)
   const { book, chaptersWhere } = resolved
 
-  const settings = await payload.findGlobal({ slug: 'ai-settings', depth: 0, overrideAccess: true })
-  if (!settings.enabled) return fail('ШІ-асистента вимкнено в налаштуваннях', 403)
-  if (!process.env.ANTHROPIC_API_KEY) return fail('Не задано ключ API (ANTHROPIC_API_KEY)', 500)
-
-  const userId = String(user.id)
-  const limit = dailyLimitFor(user, settings)
-  let used = limit === null ? 0 : await tokensUsedToday(payload, userId)
-  if (limit !== null && used >= limit) {
-    return fail('Денний ліміт ШІ вичерпано — спробуйте завтра', 429)
-  }
-
-  if (active.has(userId)) return fail('Асистент ще відповідає в іншій вкладці', 409)
-  active.add(userId)
-  const release = () => {
-    active.delete(userId)
-  }
-
-  try {
-    const key = { userId, bookId: book.id, chatId: chatId.data }
-    let draft: Promise<string> | undefined
-    const tools = makeTools(() => (draft ??= ensureDraft(payload, key, chaptersWhere)))
-    const model = settings.model || DEFAULT_AI_MODEL
-
-    const result = streamText({
-      model: createAnthropic()(model),
-      system: system(book.title),
-      // thinking-блоки попередніх ходів передаються назад без змін
-      messages: await convertToModelMessages(body.messages, { tools }),
-      tools,
-      maxOutputTokens: 32_000,
-      providerOptions: {
-        anthropic: {
-          effort: settings.effort,
-          thinking: { type: 'adaptive' },
-          cacheControl: { type: 'ephemeral' },
-        },
-      },
-      stopWhen: [
-        stepCountIs(MAX_STEPS),
-        hasToolCall('show_changes'),
-        // бюджет рахується після кожного кроку, тож перевищення — щонайбільше один крок
-        () => limit !== null && used >= limit,
-      ],
-      abortSignal: req.signal,
-      onStepFinish: async (step) => {
-        used += countedTokens(step.usage)
-        await recordUsage(payload, { userId, bookId: book.id, model, usage: step.usage })
-      },
-      onFinish: release,
-      onAbort: release,
-      onError: release,
-    })
-    return result.toUIMessageStreamResponse({
-      onError: (error) => (error instanceof Error ? error.message : String(error)),
-    })
-  } catch (error) {
-    release()
-    return fail(error instanceof Error ? error.message : String(error), 500)
-  }
+  const key = { userId: ctx.userId, bookId: book.id, chatId: ctx.chatId }
+  let draft: Promise<string> | undefined
+  const tools = makeTools(() => (draft ??= ensureDraft(ctx.payload, key, chaptersWhere)))
+  return streamAgent(req, ctx, { system: system(book.title), tools, bookId: book.id })
 }

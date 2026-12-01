@@ -1,12 +1,12 @@
 /* Без @layer: має перебивати payload-default без !important (як у ChapterText) */
 
-.chapter-assistant {
+.assistant {
   display: flex;
   flex-direction: column;
   gap: var(--spacer-4);
 }
 
-.chapter-assistant__header {
+.assistant__header {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -14,7 +14,7 @@
   gap: var(--spacer-3) var(--spacer-4);
 }
 
-.chapter-assistant__heading {
+.assistant__heading {
   display: flex;
   flex-direction: column;
   gap: var(--spacer-2);
@@ -23,7 +23,7 @@
 }
 
 /* preflight v4 скидає h1–h6 — розмір як у нативних заголовків сторінок */
-.chapter-assistant__title {
+.assistant__title {
   margin: 0;
   font-size: var(--text-heading-xl-font-size);
   font-weight: var(--text-heading-xl-font-weight);
@@ -31,30 +31,30 @@
   letter-spacing: var(--text-heading-xl-letter-spacing);
 }
 
-.chapter-assistant__lead {
+.assistant__lead {
   margin: 0;
   max-width: 44rem;
   color: var(--color-text-secondary);
 }
 
-.chapter-assistant__controls {
+.assistant__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--spacer-2);
 }
 
-.chapter-assistant__book {
+.assistant__book {
   width: min(100%, 22rem);
 }
 
-.chapter-assistant__book .field-type {
+.assistant__book .field-type {
   margin-bottom: 0;
 }
 
 /* ---- чат ---- */
 
-.chapter-assistant__chat {
+.assistant__chat {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -62,18 +62,18 @@
   margin: 0 auto;
 }
 
-.chapter-assistant__messages {
+.assistant__messages {
   display: flex;
   flex-direction: column;
   gap: var(--spacer-4);
   padding-bottom: var(--spacer-3);
 }
 
-.chapter-assistant__end {
+.assistant__end {
   height: 1px;
 }
 
-.chapter-assistant__empty {
+.assistant__empty {
   display: flex;
   flex-direction: column;
   gap: var(--spacer-2);
@@ -81,18 +81,18 @@
   color: var(--color-text-secondary);
 }
 
-.chapter-assistant__empty p {
+.assistant__empty p {
   margin: 0;
 }
 
-.chapter-assistant__examples {
+.assistant__examples {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--spacer-2);
 }
 
-.chapter-assistant__example {
+.assistant__example {
   padding: var(--spacer-2) var(--spacer-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-large);
@@ -106,12 +106,12 @@
     border-color 120ms;
 }
 
-.chapter-assistant__example:hover {
+.assistant__example:hover {
   background: var(--color-bg-hover);
   border-color: var(--color-border-strong);
 }
 
-.chapter-assistant__bubble {
+.assistant__bubble {
   align-self: flex-end;
   max-width: min(85%, 40rem);
   padding: var(--spacer-2) var(--spacer-3);
@@ -122,14 +122,14 @@
   line-height: 1.5;
 }
 
-.chapter-assistant__reply {
+.assistant__reply {
   display: flex;
   flex-direction: column;
   gap: var(--spacer-2);
   min-width: 0;
 }
 
-.chapter-assistant__thinking {
+.assistant__thinking {
   display: inline-flex;
   align-items: center;
   gap: var(--spacer-2);
@@ -138,7 +138,7 @@
 
 /* ---- поле вводу ---- */
 
-.chapter-assistant__composer {
+.assistant__composer {
   position: sticky;
   bottom: 0;
   z-index: 2;
@@ -149,7 +149,7 @@
   background: linear-gradient(to bottom, transparent, var(--color-bg) var(--spacer-3));
 }
 
-.chapter-assistant__to-end {
+.assistant__to-end {
   position: absolute;
   top: calc(-1 * var(--spacer-6, 3rem));
   left: 50%;
@@ -157,13 +157,13 @@
   box-shadow: var(--elevation-400-menu-panel);
 }
 
-.chapter-assistant__notes {
+.assistant__notes {
   margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--text-body-small-font-size);
 }
 
-.chapter-assistant__box {
+.assistant__box {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--field-color-border);
@@ -172,15 +172,15 @@
   transition: border-color 120ms;
 }
 
-.chapter-assistant__box:hover {
+.assistant__box:hover {
   border-color: var(--field-color-border-hover);
 }
 
-.chapter-assistant__box:focus-within {
+.assistant__box:focus-within {
   border-color: var(--field-color-border-focus);
 }
 
-.chapter-assistant__input {
+.assistant__input {
   display: block;
   width: 100%;
   min-height: 3.5rem;
@@ -196,18 +196,18 @@
   field-sizing: content;
 }
 
-.chapter-assistant__input::placeholder {
+.assistant__input::placeholder {
   color: var(--field-color-placeholder);
 }
 
-.chapter-assistant__bar {
+.assistant__bar {
   display: flex;
   align-items: center;
   gap: var(--spacer-2);
   padding: var(--spacer-1) var(--spacer-2) var(--spacer-2) var(--spacer-3);
 }
 
-.chapter-assistant__hint {
+.assistant__hint {
   margin-right: auto;
   color: var(--color-text-tertiary);
   font-size: var(--text-body-small-font-size);
@@ -730,5 +730,38 @@
 .draft-review__actions {
   display: flex;
   gap: var(--spacer-2);
+  margin-left: auto;
+}
+
+.draft-review__complaint {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-2);
+  padding: var(--spacer-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+}
+
+.draft-review__quote {
+  margin: 0;
+  padding-left: var(--spacer-3);
+  border-left: 2px solid var(--color-border-strong);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.draft-review__complaint-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.draft-review__verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacer-1);
+}
+
+.draft-review__verdicts > :last-child {
   margin-left: auto;
 }

@@ -29,7 +29,7 @@ export const SearchInput = z.object({
 })
 
 export interface SearchHit {
-  chapter: number
+  chapter: number | string
   /** де знайдено: назва чи текст */
   in: 'title' | 'text'
   snippet: string
@@ -37,7 +37,7 @@ export interface SearchHit {
   match: string
 }
 
-function buildSearch(input: z.infer<typeof SearchInput>): RegExp {
+function buildSearch(input: SearchArgs): RegExp {
   if (input.query.length > MAX_PATTERN)
     throw new Error(`The query is too long (at most ${MAX_PATTERN} characters)`)
   try {
@@ -59,10 +59,12 @@ function snippet(text: string, index: number, length: number): string {
 }
 
 /** Шукає в назвах і тексті розділів чернетки */
-export function search(rows: DraftRow[], input: z.infer<typeof SearchInput>) {
+type SearchArgs = Pick<z.infer<typeof SearchInput>, 'query' | 'regex' | 'caseSensitive' | 'limit'>
+
+export function search(rows: DraftRow[], input: SearchArgs) {
   const regex = buildSearch(input)
   const hits: SearchHit[] = []
-  const chapters = new Set<number>()
+  const chapters = new Set<number | string>()
   /** Різні знайдені форми з кількістю: одразу видно всі написання й словоформи */
   const forms = new Map<string, number>()
   let total = 0
@@ -103,7 +105,10 @@ export const ReadInput = z.object({
   length: z.number().int().min(100).max(12000).default(4000),
 })
 
-export function readChapter(r: DraftRow | undefined, input: z.infer<typeof ReadInput>) {
+export function readChapter(
+  r: DraftRow | undefined,
+  input: Omit<z.infer<typeof ReadInput>, 'chapter'> & { chapter: number | string },
+) {
   if (!r) throw new Error(`There is no chapter ${input.chapter}`)
   return {
     chapter: input.chapter,
