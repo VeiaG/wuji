@@ -130,6 +130,7 @@ export default async function HomePage() {
   const chaptersData = await payload.find({
     collection: 'bookChapters',
     limit: 8,
+    pagination: false, // без підрахунку всіх розділів — він читає всю колекцію
     sort: '-updatedAt',
     where: {
       //розділи заявок (без книги) не показуємо; not_equals по шляху відношення їх пропустив би
