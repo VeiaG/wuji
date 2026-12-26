@@ -29,6 +29,7 @@ import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { ImportFromRequest as ImportFromRequest_115b2ea248f2e16a6583794e44beffa0 } from '@/components/admin/BookRequestImport/ImportFromRequest.client'
+import { BookTextSwap as BookTextSwap_63d828384486ebb19066a73ee5342018 } from '@/components/admin/BookTextSwap/BookTextSwap.client'
 import { AttachToBook as AttachToBook_319dae56940dd69ec32f24b80853052c } from '@/components/admin/BookRequestAttach/AttachToBook.client'
 import { MarkdownImport as MarkdownImport_4852545f1643da6dfa982531dc5024f7 } from '@/components/admin/MarkdownImport/MarkdownImport.client'
 import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -95,6 +96,7 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@/components/admin/BookRequestImport/ImportFromRequest.client#ImportFromRequest": ImportFromRequest_115b2ea248f2e16a6583794e44beffa0,
+  "@/components/admin/BookTextSwap/BookTextSwap.client#BookTextSwap": BookTextSwap_63d828384486ebb19066a73ee5342018,
   "@/components/admin/BookRequestAttach/AttachToBook.client#AttachToBook": AttachToBook_319dae56940dd69ec32f24b80853052c,
   "@/components/admin/MarkdownImport/MarkdownImport.client#MarkdownImport": MarkdownImport_4852545f1643da6dfa982531dc5024f7,
   "@payloadcms/richtext-lexical/client#BlocksFeatureClient": BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,

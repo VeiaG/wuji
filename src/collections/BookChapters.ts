@@ -9,6 +9,7 @@ import {
 } from './access/books'
 import { bookRequestFilterOptions, chapterBookRequestValidation } from './access/bookRequests'
 import { recountChaptersOnChange, recountChaptersOnDelete } from './hooks/recountChapters'
+import { deleteChapterRelated } from './hooks/deleteRelated'
 
 export const BookChapters: CollectionConfig = {
   slug: 'bookChapters',
@@ -124,7 +125,7 @@ export const BookChapters: CollectionConfig = {
   ],
   hooks: {
     afterChange: [recountChaptersOnChange],
-    afterDelete: [recountChaptersOnDelete],
+    afterDelete: [deleteChapterRelated, recountChaptersOnDelete],
   },
   versions: false,
   authorship: false,

@@ -1,0 +1,122 @@
+/* Без @layer: має перебивати payload-default без !important */
+.book-text-swap__dialog {
+  --dialog-width: 1280px;
+}
+
+/* min-height — щоб список джерел не обрізався в ще порожньому діалозі */
+.book-text-swap__body {
+  min-height: 22rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-3);
+}
+
+.book-text-swap__text {
+  margin: 0;
+}
+
+.book-text-swap__unpaired {
+  max-height: 10rem;
+  margin: var(--spacer-1) 0 0;
+  padding-inline-start: var(--spacer-3);
+  overflow-y: auto;
+}
+
+.book-text-swap__hint {
+  color: var(--color-text-secondary);
+}
+
+.book-text-swap__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacer-2);
+}
+
+.book-text-swap__number {
+  display: flex;
+  align-items: center;
+  gap: var(--spacer-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.book-text-swap__number input {
+  width: 5rem;
+  padding: var(--spacer-1) var(--spacer-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.book-text-swap__compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: min(55dvh, 640px);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-bg-secondary);
+}
+
+.book-text-swap__pane {
+  padding: var(--spacer-3);
+  font-size: var(--text-body-large-font-size);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.book-text-swap__pane + .book-text-swap__pane {
+  border-inline-start: 1px solid var(--color-border);
+}
+
+.book-text-swap__pane p {
+  margin: 0 0 var(--spacer-2);
+}
+
+.book-text-swap__pane img {
+  max-width: 100%;
+  height: auto;
+}
+
+.book-text-swap__pane-title {
+  margin: var(--spacer-1) 0 var(--spacer-3);
+  font-size: var(--text-body-large-font-size);
+  font-weight: 600;
+}
+
+.book-text-swap__pairs {
+  max-height: 40dvh;
+  margin: var(--spacer-2) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.book-text-swap__pairs button {
+  display: grid;
+  grid-template-columns: 3rem repeat(2, minmax(0, 1fr));
+  gap: var(--spacer-2);
+  width: 100%;
+  padding: var(--spacer-1) var(--spacer-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.book-text-swap__pairs button:hover {
+  background: var(--color-bg-hover);
+}
+
+.book-text-swap__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-1);
+}
+
+.book-text-swap__progress progress {
+  width: 100%;
+}

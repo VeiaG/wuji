@@ -12,6 +12,8 @@ import adminsAndEditorsBook, {
 } from './access/books'
 import { checkRole } from './access/checkRole'
 import { revalidateBook, revalidateDeleteBook } from './hooks/revalidateBookList'
+import { deleteBookRelated } from './hooks/deleteRelated'
+import { previewBookTextSwapEndpoint, swapBookTextEndpoint } from './endpoints/swapBookText'
 import type { Book, User } from '@/payload-types'
 import type { TFunction } from '@payloadcms/translations'
 import type { CustomTranslationsKeys } from '@/translations'
@@ -69,6 +71,8 @@ export const Books: CollectionConfig = {
         //копіювання полів із заявки на книгу у форму (лише form state)
         beforeDocumentControls: [
           '@/components/admin/BookRequestImport/ImportFromRequest.client#ImportFromRequest',
+          //заміна тексту розділів новим перекладом з іншої книги або заявки
+          '@/components/admin/BookTextSwap/BookTextSwap.client#BookTextSwap',
         ],
       },
     },
@@ -79,6 +83,7 @@ export const Books: CollectionConfig = {
   },
   orderable: true,
   defaultSort: '_order',
+  endpoints: [previewBookTextSwapEndpoint, swapBookTextEndpoint],
   access: {
     read: anyone,
     create: adminsAndWriters, //admins can create any book, writers — their own originals
@@ -378,7 +383,7 @@ export const Books: CollectionConfig = {
   hooks: {
     beforeValidate: [forceWriterOwnership],
     afterChange: [revalidateBook],
-    afterDelete: [revalidateDeleteBook],
+    afterDelete: [deleteBookRelated, revalidateDeleteBook],
   },
   versions: false,
   authorship: false,
