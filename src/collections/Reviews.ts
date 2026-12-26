@@ -1,10 +1,9 @@
 import type { CollectionConfig } from 'payload'
 import adminsAndUserByField from './access/adminsAndUserByField'
 import { anyone } from './access/anyone'
-import { checkRole } from './access/checkRole'
 import { hiddenUnlessRole } from './access/hidden'
-import { User } from '@/payload-types'
 import { updateRatingAfterChange, updateRatingAfterDelete } from './hooks/updateRating'
+import { enforceOwnUser } from './hooks/enforceOwnUser'
 
 export const Reviews: CollectionConfig = {
   slug: 'reviews',
@@ -82,23 +81,7 @@ export const Reviews: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeChange: [
-      async function create({ req: { user }, data }) {
-        if (!user) {
-          return false
-        }
-        const userID = user.id
-        //ensure user is not trying to change the user field , or change field of another user
-        // but allow admins to change the user field
-        if (data.user && !checkRole(['admin'], user as unknown as User)) {
-          return data
-        }
-        return {
-          ...data,
-          user: userID,
-        }
-      },
-    ],
+    beforeChange: [enforceOwnUser],
     afterChange: [updateRatingAfterChange],
     afterDelete: [updateRatingAfterDelete],
   },
