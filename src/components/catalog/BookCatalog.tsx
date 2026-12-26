@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ChipPagination } from './ChipPagination'
 import { cn } from '@/lib/utils'
+import { GENRES_MAX_LIMIT } from '@/lib/readLimits'
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json())
 
@@ -145,7 +146,7 @@ export function BookCatalog({
 
   // Усі жанри (за замовчуванням API віддає лише 10, а посилання ?genre= можуть вести на будь-який)
   const { data: genresData } = useSWR<PaginatedDocs<BookGenre>>(
-    '/api/bookGenres?limit=200&depth=0&sort=title',
+    `/api/bookGenres?limit=${GENRES_MAX_LIMIT}&depth=0&sort=title`,
     fetcher,
   )
   const countsQuery = stringify({

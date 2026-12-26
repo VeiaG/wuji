@@ -6,6 +6,7 @@ import { stringify } from 'qs-esm'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { BookChapter } from '@/payload-types'
 import { cn } from '@/lib/utils'
+import { CHAPTER_LIST_MAX_LIMIT } from '@/lib/readLimits'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Sheet,
@@ -124,7 +125,8 @@ const ChapterListSheet: React.FC<{
           },
           //sort by internal join field order
           sort: '_bookChapters_chapters_order',
-          limit: 0,
+          limit: CHAPTER_LIST_MAX_LIMIT,
+          pagination: false,
         })
         const req = await fetch(`/api/bookChapters?${query}`, {
           method: 'GET',

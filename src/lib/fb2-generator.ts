@@ -1,5 +1,6 @@
 import { Book, BookChapter } from '@/payload-types'
 import { stringify } from 'qs-esm'
+import { PUBLIC_READ_MAX_LIMIT } from './readLimits'
 import {
   convertLexicalToHTML,
   type HTMLConvertersFunction,
@@ -12,7 +13,8 @@ interface GenerateFB2Options {
   signal?: AbortSignal
 }
 
-const BATCH_SIZE = 500
+// Більше сервер не віддасть: пачка понад межу обрізалась би, і частина розділів зникла б з файлу
+const BATCH_SIZE = PUBLIC_READ_MAX_LIMIT
 
 type NodeTypes = DefaultNodeTypes
 

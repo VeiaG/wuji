@@ -47,6 +47,7 @@ import { sidebarTabAccess } from './collections/access/sidebar'
 import { MAX_UPLOAD_FILE_SIZE_MB, mbToBytes } from './lib/uploadLimits'
 import { clientConfigPlugin } from './plugins/client-config'
 import { mcp } from './plugins/mcp'
+import { publicReadClamp } from './plugins/public-read-clamp'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -326,6 +327,7 @@ export default buildConfig({
       ],
     }),
     clientConfigPlugin(),
+    publicReadClamp,
     mcp({
       collectionSlugs: collections.map((c) => c.slug),
       globalSlugs: globals.map((g) => g.slug),

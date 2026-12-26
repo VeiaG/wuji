@@ -100,10 +100,12 @@ const Reviews: React.FC<ReviewsProps> = ({ bookID }) => {
       createdAt: true,
     },
     populate: {
-      user: {
+      // ключ — slug колекції, а не назва поля
+      users: {
         nickname: true,
-        roles: true,
         slug: true,
+        roles: true,
+        avatar: true,
       },
     },
     limit: 10,

@@ -5,6 +5,7 @@ import { CollapsibleVolume } from './collapsible-volume'
 import { Book, BookChapter } from '@/payload-types'
 import { stringify } from 'qs-esm'
 import { Skeleton } from './ui/skeleton'
+import { CHAPTER_LIST_MAX_LIMIT } from '@/lib/readLimits'
 
 const Chapters = ({ book }: { book: Book }) => {
   const [isLoading, setIsLoading] = useState(true)
@@ -21,7 +22,8 @@ const Chapters = ({ book }: { book: Book }) => {
           },
           //sort by internal join field order
           sort: '_bookChapters_chapters_order',
-          limit: 0,
+          limit: CHAPTER_LIST_MAX_LIMIT,
+          pagination: false,
         })
         const req = await fetch(`/api/bookChapters?${query}`, {
           method: 'GET',

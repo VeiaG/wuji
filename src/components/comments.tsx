@@ -75,9 +75,12 @@ const Comments: React.FC<CommentsProps> = ({ chapterID }) => {
       children: true, // Include children to get counts
     },
     populate: {
-      user: {
+      // ключ — slug колекції, а не назва поля
+      users: {
         nickname: true,
+        slug: true,
         roles: true,
+        avatar: true,
       },
     },
     joins: {
@@ -195,9 +198,12 @@ function CommentThread({ comment, chapterID, onReplySubmitted, level }: CommentT
       children: true,
     },
     populate: {
-      user: {
+      // ключ — slug колекції, а не назва поля
+      users: {
         nickname: true,
+        slug: true,
         roles: true,
+        avatar: true,
       },
     },
     joins: {

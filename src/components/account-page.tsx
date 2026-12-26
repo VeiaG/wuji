@@ -1,5 +1,6 @@
 'use client'
 import { useAuth } from '@/providers/auth'
+import { USER_LIST_MAX_LIMIT } from '@/lib/readLimits'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { Button } from './ui/button'
@@ -123,18 +124,19 @@ const AccountPage = () => {
           },
           sort: '-updatedAt',
           populate: {
-            book: {
+            // ключі populate — slug'и колекцій, а не назви полів
+            books: {
               title: true,
               slug: true,
               coverImage: true,
               genres: true,
               chapterCount: true,
             },
-            genres: {
+            bookGenres: {
               title: true,
             },
           },
-          limit: 1000,
+          limit: USER_LIST_MAX_LIMIT,
         })
 
         const res = await fetch(`/api/readProgress?${queryString}`, {
@@ -169,14 +171,17 @@ const AccountPage = () => {
           },
           sort: '-createdAt',
           populate: {
-            book: {
+            books: {
               title: true,
               slug: true,
               coverImage: true,
               genres: true,
             },
+            bookGenres: {
+              title: true,
+            },
           },
-          limit: 0, // Fetch all bookmarked books
+          limit: USER_LIST_MAX_LIMIT,
         })
 
         const res = await fetch(`/api/bookmarks?${queryString}`, {
