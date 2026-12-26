@@ -44,6 +44,7 @@ import { seedAboutPage } from './seed/aboutPage'
 import { seedFooter } from './seed/footer'
 import { payloadEnhancedSidebar } from '@veiag/payload-enhanced-sidebar'
 import { sidebarTabAccess } from './collections/access/sidebar'
+import { ensureDeviceLoginIndexes } from './lib/auth/deviceLogin'
 import { MAX_UPLOAD_FILE_SIZE_MB, mbToBytes } from './lib/uploadLimits'
 import { clientConfigPlugin } from './plugins/client-config'
 import { mcp } from './plugins/mcp'
@@ -152,6 +153,7 @@ export default buildConfig({
     // Одноразовий сід футера (колишній хардкод-компонент)
     await seedFooter(payload)
     await ensureAiUsageExpiryIndex(payload)
+    await ensureDeviceLoginIndexes(payload)
   },
   graphQL: {
     disable: true, //Disable GraphQL API, not needed for this project

@@ -9,6 +9,7 @@ import { getResetPasswordEmailHTML, getVerificationEmailHTML } from './emails'
 import { slugField } from '@/fields/slug'
 import { googleStrategy } from '@/lib/auth/strategy'
 import { googleAuth, googleCallback, staleSession } from '@/lib/auth/endpoints'
+import { deviceEndpoints } from '@/lib/auth/deviceEndpoints'
 import { deleteOldUserUploads } from './hooks/deleteOldUserUploads'
 import { enforceUserUploadOwnership } from './hooks/enforceUserUploadOwnership'
 
@@ -64,7 +65,7 @@ export const Users: CollectionConfig = {
       },
     },
   },
-  endpoints: [googleAuth, googleCallback, staleSession],
+  endpoints: [googleAuth, googleCallback, staleSession, ...deviceEndpoints],
   access: {
     read: anyone,
     create: anyone,

@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
           '/profile/',
           '/settings/',
           '/login/',
+          '/link',
           '/register/',
           '/forgot-password/',
           '/reset-password/',
